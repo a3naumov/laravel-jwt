@@ -33,10 +33,20 @@ return [
 
     'refresh' => [
         'enabled' => false,
+        'transport' => 'json', // json or cookie
         'request_field' => 'refresh_token',
         'ttl' => 14 * 24 * 60 * 60, // seconds
         'sliding' => false,
         'max_ttl' => 30 * 24 * 60 * 60, // seconds, used when sliding is enabled
+        'cookie' => [
+            'name' => 'jwt_refresh',
+            'ttl' => null, // seconds, null follows the refresh session
+            'path' => '/',
+            'domain' => null,
+            'secure' => true,
+            'same_site' => 'lax',
+            'allowed_origins' => null, // null uses the origin of app.url
+        ],
     ],
 
     'routes' => [

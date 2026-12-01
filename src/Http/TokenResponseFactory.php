@@ -11,8 +11,10 @@ use InvalidArgumentException;
 
 final readonly class TokenResponseFactory
 {
-    public function __construct(private Repository $config)
-    {
+    public function __construct(
+        private Repository $config,
+        private RefreshTokenTransport $transport,
+    ) {
     }
 
     public function make(IssuedTokens $tokens): JsonResponse
@@ -24,7 +26,9 @@ final readonly class TokenResponseFactory
             'expires_in' => $tokens->accessTtl,
         ];
         if ($tokens->refreshToken !== null) {
-            $values['refresh_token'] = $tokens->refreshToken;
+            if (!$this->transport->usesCookie()) {
+                $values['refresh_token'] = $tokens->refreshToken;
+            }
             $values['refresh_expires_in'] = $tokens->refreshTtl;
         }
         $payload = [];
@@ -37,6 +41,9 @@ final readonly class TokenResponseFactory
             $payload[$name] = $value;
         }
 
-        return new JsonResponse($payload, headers: ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
+        $response = new JsonResponse($payload, headers: ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
+        $this->transport->write($response, $tokens);
+
+        return $response;
     }
 }

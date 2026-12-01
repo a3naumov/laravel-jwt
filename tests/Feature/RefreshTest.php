@@ -16,6 +16,7 @@ final class RefreshTest extends RefreshTestCase
         $user = $this->user();
         $login = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
             ->assertOk()
+            ->assertCookieMissing('jwt_refresh')
             ->assertJsonPath('refresh_expires_in', 1_209_600);
         $first = $login->json('refresh_token');
         self::assertSame(hash('sha256', $first), DB::table('jwt_refresh_tokens')->value('digest'));
@@ -76,6 +77,16 @@ final class RefreshTest extends RefreshTestCase
         $this->postJson('/api/auth/refresh')->assertUnauthorized();
         $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken])->assertUnauthorized();
         self::assertNotNull(DB::table('jwt_refresh_sessions')->value('revoked_at'));
+    }
+
+    public function test_json_refresh_ignores_cookies(): void
+    {
+        $issued = app(TokenManager::class)->issue($this->user());
+
+        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken)
+            ->postJson('/api/auth/refresh')->assertUnauthorized();
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken])->assertOk()
+            ->assertCookieMissing('jwt_refresh');
     }
 
     #[DefineEnvironment('customRefreshPaths')]

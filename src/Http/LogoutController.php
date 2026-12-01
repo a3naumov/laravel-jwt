@@ -20,6 +20,9 @@ final readonly class LogoutController
     {
         $this->tokens->revoke($this->transport->read($request));
 
-        return new Response(status: 204, headers: ['Cache-Control' => 'no-store']);
+        $response = new Response(status: 204, headers: ['Cache-Control' => 'no-store']);
+        $this->transport->clear($response);
+
+        return $response;
     }
 }

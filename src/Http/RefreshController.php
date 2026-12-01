@@ -24,7 +24,10 @@ final readonly class RefreshController
             $token = $this->transport->read($request) ?? throw new InvalidRefreshToken();
             $issued = $this->tokens->refresh($token);
         } catch (InvalidRefreshToken) {
-            return new JsonResponse(['message' => 'Invalid refresh token.'], 401);
+            $response = new JsonResponse(['message' => 'Invalid refresh token.'], 401, ['Cache-Control' => 'no-store']);
+            $this->transport->clear($response);
+
+            return $response;
         }
 
         return $this->responses->make($issued);
