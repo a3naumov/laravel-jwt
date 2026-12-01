@@ -4,11 +4,31 @@
     "type": "library",
     "license": "MIT",
     "require": {
+        "laravel/framework": "^13.0",
         "php": "^8.5"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^13.4"
     },
     "autoload": {
         "psr-4": {
             "A3Naumov\\JwtAuth\\Laravel\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "A3Naumov\\JwtAuth\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "A3Naumov\\JwtAuth\\Laravel\\JwtAuthServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit"
     }
 }
