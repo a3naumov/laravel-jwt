@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use A3Naumov\JwtAuth\Laravel\Enum\CookieSameSite;
+use A3Naumov\JwtAuth\Laravel\Enum\RefreshTransport;
+use A3Naumov\JwtAuth\Laravel\Enum\SigningAlgorithm;
+
 return [
     'guard' => 'jwt',
 
     'access' => [
-        'algorithm' => env('JWT_AUTH_ALGORITHM', 'HS256'),
+        'algorithm' => env('JWT_AUTH_ALGORITHM', SigningAlgorithm::HS256->value),
         'secret' => env('JWT_AUTH_SECRET'),
         'private_key' => env('JWT_AUTH_PRIVATE_KEY'),
         'public_key' => env('JWT_AUTH_PUBLIC_KEY'),
@@ -33,7 +37,7 @@ return [
 
     'refresh' => [
         'enabled' => false,
-        'transport' => 'json', // json or cookie
+        'transport' => RefreshTransport::Json->value,
         'request_field' => 'refresh_token',
         'ttl' => 14 * 24 * 60 * 60, // seconds
         'sliding' => false,
@@ -44,7 +48,7 @@ return [
             'path' => '/',
             'domain' => null,
             'secure' => true,
-            'same_site' => 'lax',
+            'same_site' => CookieSameSite::Lax->value,
             'allowed_origins' => null, // null uses the origin of app.url
         ],
     ],
