@@ -36,7 +36,8 @@ final class JwtGuard implements Guard
 
         try {
             $guard = $auth->guard($name);
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             if ($exception instanceof InvalidConfiguration) {
                 throw $exception;
             }
@@ -162,9 +163,11 @@ final class JwtGuard implements Guard
             }
 
             return $this->user = new LaravelJwtUserAdapter($user, $identifier);
-        } catch (UserProviderFailed $exception) {
+        }
+        catch (UserProviderFailed $exception) {
             throw $exception;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new UserProviderFailed('Could not retrieve the JWT user.', previous: $exception);
         }
     }
@@ -192,9 +195,11 @@ final class JwtGuard implements Guard
 
         try {
             return $this->provider->verifyCredentials($credentials, $rehashPassword);
-        } catch (UserProviderFailed $exception) {
+        }
+        catch (UserProviderFailed $exception) {
             throw $exception;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new UserProviderFailed('Could not verify the JWT user credentials.', previous: $exception);
         }
     }

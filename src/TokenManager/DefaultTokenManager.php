@@ -32,7 +32,8 @@ final readonly class DefaultTokenManager implements TokenManager
     {
         try {
             $identifier = (string) $user->jwtIdentifier();
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new UserProviderFailed('Could not read the JWT user identifier.', previous: $exception);
         }
 

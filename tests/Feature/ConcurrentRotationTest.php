@@ -35,7 +35,8 @@ final class ConcurrentRotationTest extends RefreshTestCase
     {
         try {
             parent::tearDown();
-        } finally {
+        }
+        finally {
             if (null !== $this->databaseFile) {
                 unlink($this->databaseFile);
             }
@@ -74,7 +75,8 @@ final class ConcurrentRotationTest extends RefreshTestCase
                     });
                     self::assertTrue($started, $worker->getErrorOutput());
                 }
-            } finally {
+            }
+            finally {
                 $connection->rollBack();
             }
 
@@ -84,7 +86,8 @@ final class ConcurrentRotationTest extends RefreshTestCase
                 self::assertSame(0, $worker->wait(), $worker->getErrorOutput());
                 $outputs[] = $worker->getOutput();
             }
-        } finally {
+        }
+        finally {
             foreach ($workers as $worker) {
                 $worker->stop();
             }

@@ -29,7 +29,8 @@ final readonly class RefreshController
 
             try {
                 $issued = null === $token ? null : $this->tokens->refresh($token);
-            } catch (InvalidRefreshToken) {
+            }
+            catch (InvalidRefreshToken) {
                 $issued = null;
             }
 
@@ -41,9 +42,11 @@ final readonly class RefreshController
             $this->transport->clear($response);
 
             return $response;
-        } catch (InvalidRefreshRequest $exception) {
+        }
+        catch (InvalidRefreshRequest $exception) {
             return $exception->render();
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             return JsonResponseFactory::serverError($exception);
         }
     }

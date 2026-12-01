@@ -32,7 +32,8 @@ final class JwtAuthServiceProvider extends ServiceProvider
     {
         try {
             $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new InvalidConfiguration('Could not load the JWT configuration.', previous: $exception);
         }
 
@@ -59,13 +60,15 @@ final class JwtAuthServiceProvider extends ServiceProvider
 
         try {
             $this->app->make(AuthManager::class)->extend('jwt', self::createGuard(...));
-        } catch (BindingResolutionException $exception) {
+        }
+        catch (BindingResolutionException $exception) {
             throw new InvalidConfiguration('Could not register the JWT guard.', previous: $exception);
         }
 
         try {
             $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             if ($exception instanceof InvalidConfiguration) {
                 throw $exception;
             }
@@ -96,9 +99,11 @@ final class JwtAuthServiceProvider extends ServiceProvider
             $app->refresh('request', $guard, 'setRequest');
 
             return $guard;
-        } catch (InvalidConfiguration $exception) {
+        }
+        catch (InvalidConfiguration $exception) {
             throw $exception;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new InvalidConfiguration('Could not create the JWT guard.', previous: $exception);
         }
     }

@@ -62,7 +62,8 @@ final class AccessTokensTest extends TestCase
         try {
             $tokens->issue("\xFF");
             self::fail('Expected JWT issuance to fail.');
-        } catch (TokenIssuanceFailed $exception) {
+        }
+        catch (TokenIssuanceFailed $exception) {
             self::assertInstanceOf(CannotEncodeContent::class, $exception->getPrevious());
         }
     }
@@ -86,7 +87,8 @@ final class AccessTokensTest extends TestCase
             $tokens = new AccessTokens($config, new TestClock(new \DateTimeImmutable()));
 
             self::assertSame('uuid', $tokens->subject($tokens->issue('uuid')->value));
-        } finally {
+        }
+        finally {
             unlink($privatePath);
             unlink($publicPath);
         }

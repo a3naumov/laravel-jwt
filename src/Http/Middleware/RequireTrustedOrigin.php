@@ -34,7 +34,8 @@ final readonly class RequireTrustedOrigin
                     return JsonResponseFactory::create(['message' => 'Untrusted request origin.'], 403);
                 }
             }
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             return JsonResponseFactory::serverError($exception);
         }
 

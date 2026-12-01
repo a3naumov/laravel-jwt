@@ -20,7 +20,8 @@ final class PruneRefreshSessions extends Command
             $this->info(sprintf('Removed %d expired refresh sessions.', $count));
 
             return self::SUCCESS;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             rescue(static function () use ($exception): void {
                 report($exception);
             }, report: false);

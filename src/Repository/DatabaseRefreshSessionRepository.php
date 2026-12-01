@@ -26,9 +26,11 @@ final readonly class DatabaseRefreshSessionRepository implements RefreshSessionR
             $transaction = new DatabaseRefreshSessionTransaction($connection, self::TABLE, self::TOKEN_TABLE);
 
             return $connection->transaction(static fn () => $operation($transaction), attempts: 3);
-        } catch (InvalidConfiguration|TokenIssuanceFailed $exception) {
+        }
+        catch (InvalidConfiguration|TokenIssuanceFailed $exception) {
             throw $exception;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new RefreshSessionOperationFailed('Could not complete the JWT refresh session transaction.', previous: $exception);
         }
     }
@@ -39,7 +41,8 @@ final readonly class DatabaseRefreshSessionRepository implements RefreshSessionR
             return $this->database->connection()->table(self::TABLE)
                 ->where('expires_at', '<=', $cutoff->getTimestamp())
                 ->delete();
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new RefreshSessionOperationFailed('Could not delete expired JWT refresh sessions.', previous: $exception);
         }
     }

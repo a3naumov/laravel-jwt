@@ -1,7 +1,13 @@
 parameters:
-    level: max
+    level: 10
+
     paths:
         - config
-        - database
         - routes
         - src
+
+    exceptions:
+        checkedExceptionClasses:
+            - Throwable
+        check:
+            missingCheckedExceptionInThrows: true

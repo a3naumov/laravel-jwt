@@ -72,7 +72,8 @@ final class AccessTokens
                 ->getToken($jwt->signer(), $jwt->signingKey());
 
             return new AccessToken($token->toString(), $expiresAt, $this->ttl);
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new TokenIssuanceFailed('Could not issue a JWT access token.', previous: $exception);
         }
     }
@@ -106,9 +107,11 @@ final class AccessTokens
             $subject = $token->claims()->get('sub');
 
             return is_string($subject) && '' !== $subject ? $subject : null;
-        } catch (CannotDecodeContent|InvalidTokenStructure|UnsupportedHeaderFound) {
+        }
+        catch (CannotDecodeContent|InvalidTokenStructure|UnsupportedHeaderFound) {
             return null;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new TokenVerificationFailed('Could not verify the JWT access token.', previous: $exception);
         }
     }
@@ -155,7 +158,8 @@ final class AccessTokens
             $public = openssl_pkey_get_public($publicKey->contents());
             $privateDetails = false === $private ? false : openssl_pkey_get_details($private);
             $publicDetails = false === $public ? false : openssl_pkey_get_details($public);
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new InvalidConfiguration('Could not load the JWT signing and verification keys.', previous: $exception);
         }
 

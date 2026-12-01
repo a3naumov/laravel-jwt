@@ -43,9 +43,11 @@ final readonly class LoginController
             }
 
             return $this->responses->make($this->tokens->issue($user));
-        } catch (InvalidLoginPayload $exception) {
+        }
+        catch (InvalidLoginPayload $exception) {
             return $exception->render();
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             return JsonResponseFactory::serverError($exception);
         }
     }

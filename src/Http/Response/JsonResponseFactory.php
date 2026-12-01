@@ -20,7 +20,8 @@ final class JsonResponseFactory
     {
         try {
             return new JsonResponse($data, $status, $headers);
-        } catch (\InvalidArgumentException $exception) {
+        }
+        catch (\InvalidArgumentException $exception) {
             throw new ResponseCreationFailed('Could not create the JWT JSON response.', previous: $exception);
         }
     }

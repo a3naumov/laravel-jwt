@@ -20,9 +20,11 @@ final readonly class DefaultRefreshSessionPruner implements RefreshSessionPruner
     {
         try {
             return $this->sessions->deleteExpired(cutoff: $this->clock->now());
-        } catch (RefreshSessionOperationFailed $exception) {
+        }
+        catch (RefreshSessionOperationFailed $exception) {
             throw $exception;
-        } catch (\Throwable $exception) {
+        }
+        catch (\Throwable $exception) {
             throw new RefreshSessionOperationFailed('Could not prune expired JWT refresh sessions.', previous: $exception);
         }
     }
