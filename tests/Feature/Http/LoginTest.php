@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Http;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\Medium;
 
+#[Medium]
 final class LoginTest extends HttpTestCase
 {
     protected function defineEnvironment($app): void

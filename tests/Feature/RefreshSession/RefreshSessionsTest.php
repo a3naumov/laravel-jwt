@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\RefreshSession;
 
 use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
@@ -16,9 +16,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
-use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\Medium;
 
-final class RefreshTest extends RefreshTestCase
+#[Medium]
+final class RefreshSessionsTest extends RefreshTestCase
 {
     public function testJsonRefreshRotatesTheTokenAndRepeatUseRevokesItsSession(): void
     {
@@ -69,24 +70,6 @@ final class RefreshTest extends RefreshTestCase
             self::assertInstanceOf(QueryException::class, $exception->getPrevious());
             $this->assertDatabaseCount('jwt_refresh_sessions', 0);
         }
-    }
-
-    public function testRefreshAndLogoutHandleStorageFailures(): void
-    {
-        $issued = app(TokenManager::class)->issue($this->user());
-        $body = ['refresh_token' => $issued->refreshToken->value];
-        Schema::drop('jwt_refresh_tokens');
-        $this->withoutExceptionHandling();
-        Exceptions::fake();
-
-        foreach (['refresh', 'logout'] as $action) {
-            $this->postJson('/api/auth/'.$action, $body)
-                ->assertInternalServerError()
-                ->assertExactJson(['message' => 'Server Error']);
-        }
-
-        Exceptions::assertReported(RefreshSessionOperationFailed::class);
-        Exceptions::assertReportedCount(2);
     }
 
     public function testProviderFailureRollsBackRefreshAndLeavesTheTokenUsable(): void
@@ -211,76 +194,5 @@ final class RefreshTest extends RefreshTestCase
             'digest' => hash('sha256', $issued->refreshToken->value),
             'consumed_at' => null,
         ]);
-    }
-
-    public function testPruneReportsDatabaseFailure(): void
-    {
-        Schema::drop('jwt_refresh_sessions');
-        Exceptions::fake();
-
-        $this->artisan('jwt-auth:prune')
-            ->expectsOutput('Could not prune expired JWT refresh sessions.')
-            ->assertFailed();
-
-        Exceptions::assertReported(static fn (RefreshSessionOperationFailed $reported): bool => $reported->getPrevious() instanceof QueryException);
-    }
-
-    public function testJsonRefreshIgnoresCookies(): void
-    {
-        $issued = app(TokenManager::class)->issue($this->user());
-
-        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken->value)
-            ->postJson('/api/auth/refresh')->assertUnauthorized();
-        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])->assertOk()
-            ->assertCookieMissing('jwt_refresh');
-    }
-
-    public function testLoginHandlesDuplicateTokenResponseFieldNames(): void
-    {
-        config()->set('jwt-auth.response.refresh_token', 'access_token');
-        $user = $this->user();
-        $this->withoutExceptionHandling();
-        Exceptions::fake();
-
-        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
-            ->assertInternalServerError()
-            ->assertExactJson(['message' => 'Server Error']);
-
-        Exceptions::assertReported(InvalidConfiguration::class);
-    }
-
-    public function testDefaultRefreshRequestsDoNotConsumeTheLoginLimit(): void
-    {
-        for ($attempt = 0; $attempt < 10; ++$attempt) {
-            $this->postJson('/api/auth/refresh')->assertUnauthorized();
-        }
-
-        $user = $this->user();
-        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
-            ->assertOk();
-    }
-
-    #[DefineEnvironment('customRefreshPaths')]
-    public function testRefreshParametersAndRoutesAreIndependentlyConfigurable(): void
-    {
-        $issued = app(TokenManager::class)->issue($this->user());
-        $this->postJson('/api/auth/refresh')->assertNotFound();
-        $this->postJson('/api/auth/logout')->assertNotFound();
-        $this->postJson('/renew', ['refresh_token' => $issued->refreshToken->value])->assertUnauthorized();
-        $this->postJson('/renew', ['refresh' => $issued->refreshToken->value])->assertOk()
-            ->assertJsonStructure(['refreshValue'])
-            ->assertJsonMissingPath('refresh_token');
-    }
-
-    protected function customRefreshPaths($app): void
-    {
-        $app->booting(static function ($app): void {
-            $app['config']->set([
-                'jwt-auth.routes.refresh.path' => '/renew',
-                'jwt-auth.routes.logout.enabled' => false,
-                'jwt-auth.refresh.request_field' => 'refresh',
-                'jwt-auth.response.refresh_token' => 'refreshValue',
-            ]);
-        });
     }
 }

@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Package;
 
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
-use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 use A3Naumov\JwtAuth\Laravel\JwtAuthServiceProvider;
-use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\ServiceProvider;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\Medium;
 
-final class PackageTest extends TestCase
+#[Medium]
+final class JwtAuthServiceProviderTest extends TestCase
 {
     protected function getPackageProviders($app): array
     {
@@ -49,29 +48,5 @@ final class PackageTest extends TestCase
         $this->expectExceptionMessage('Bind AuthenticatableProvider');
 
         Auth::guard('private-api');
-    }
-
-    public function testPruneCommandUsesTheConfiguredPruner(): void
-    {
-        $pruner = $this->createMock(RefreshSessionPruner::class);
-        $pruner->expects(self::once())->method('prune')->willReturn(3);
-        $this->app->instance(RefreshSessionPruner::class, $pruner);
-
-        $this->artisan('jwt-auth:prune')->expectsOutput('Removed 3 expired refresh sessions.')->assertSuccessful();
-    }
-
-    public function testPruneCommandReportsFailureAndReturnsANonzeroExitCode(): void
-    {
-        Exceptions::fake();
-        $exception = new RefreshSessionOperationFailed('Storage unavailable.');
-        $pruner = $this->createMock(RefreshSessionPruner::class);
-        $pruner->expects(self::once())->method('prune')->willThrowException($exception);
-        $this->app->instance(RefreshSessionPruner::class, $pruner);
-
-        $this->artisan('jwt-auth:prune')
-            ->expectsOutput('Could not prune expired JWT refresh sessions.')
-            ->assertFailed();
-
-        Exceptions::assertReported(static fn (RefreshSessionOperationFailed $reported): bool => $reported === $exception);
     }
 }

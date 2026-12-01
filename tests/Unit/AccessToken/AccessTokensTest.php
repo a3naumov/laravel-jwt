@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Unit;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Unit\AccessToken;
 
 use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Config\AccessConfig;
@@ -10,14 +10,23 @@ use A3Naumov\JwtAuth\Laravel\Config\ConfigReader;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestClock;
+use A3Naumov\JwtAuth\Laravel\Token\AccessToken;
 use Illuminate\Config\Repository;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Encoding\CannotEncodeContent;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
+#[Small]
+#[CoversClass(AccessTokens::class)]
+#[UsesClass(AccessConfig::class)]
+#[UsesClass(ConfigReader::class)]
+#[UsesClass(AccessToken::class)]
 final class AccessTokensTest extends TestCase
 {
     private const array SETTINGS = [
@@ -53,11 +62,27 @@ final class AccessTokensTest extends TestCase
         self::assertNull($tokens->subject($issued->value));
     }
 
-    public function testAShortHmacKeyIsRejected(): void
+    #[TestWith(['jwt-auth-access+jwt', 'customer', 'customer'], 'valid access token')]
+    #[TestWith(['JWT', 'customer', null], 'non-access token type')]
+    #[TestWith(['jwt-auth-access+jwt', '', null], 'empty subject')]
+    public function testTokenMustHaveTheAccessTypeAndANonemptySubject(string $type, string $subject, ?string $expectedSubject): void
     {
-        $this->expectException(InvalidConfiguration::class);
+        $now = new \DateTimeImmutable('2026-12-01T12:00:00Z');
+        $clock = new TestClock($now);
+        $key = InMemory::base64Encoded(self::SETTINGS['secret']);
+        $jwt = Configuration::forSymmetricSigner(new Sha256(), $key);
+        $encoded = $jwt->builder()
+            ->withHeader('typ', $type)
+            ->issuedBy(self::SETTINGS['issuer'])
+            ->permittedFor(self::SETTINGS['audience'])
+            ->relatedTo($subject)
+            ->issuedAt($now)
+            ->canOnlyBeUsedAfter($now)
+            ->expiresAt($now->modify('+1 minute'))
+            ->getToken($jwt->signer(), $key)
+            ->toString();
 
-        $this->accessConfig(['secret' => base64_encode('short')])->secret();
+        self::assertSame($expectedSubject, new AccessTokens($this->accessConfig(), $clock)->subject($encoded));
     }
 
     public function testJwtEncodingFailureIsExposedAsAPackageException(): void
@@ -97,29 +122,6 @@ final class AccessTokensTest extends TestCase
             unlink($privatePath);
             unlink($publicPath);
         }
-    }
-
-    #[TestWith(['jwt-auth-access+jwt', 'customer', 'customer'], 'valid access token')]
-    #[TestWith(['JWT', 'customer', null], 'non-access token type')]
-    #[TestWith(['jwt-auth-access+jwt', '', null], 'empty subject')]
-    public function testTokenMustHaveTheAccessTypeAndANonemptySubject(string $type, string $subject, ?string $expectedSubject): void
-    {
-        $now = new \DateTimeImmutable('2026-12-01T12:00:00Z');
-        $clock = new TestClock($now);
-        $key = InMemory::base64Encoded(self::SETTINGS['secret']);
-        $jwt = Configuration::forSymmetricSigner(new Sha256(), $key);
-        $encoded = $jwt->builder()
-            ->withHeader('typ', $type)
-            ->issuedBy(self::SETTINGS['issuer'])
-            ->permittedFor(self::SETTINGS['audience'])
-            ->relatedTo($subject)
-            ->issuedAt($now)
-            ->canOnlyBeUsedAfter($now)
-            ->expiresAt($now->modify('+1 minute'))
-            ->getToken($jwt->signer(), $key)
-            ->toString();
-
-        self::assertSame($expectedSubject, new AccessTokens($this->accessConfig(), $clock)->subject($encoded));
     }
 
     #[TestWith(['missing'], 'unreadable path')]

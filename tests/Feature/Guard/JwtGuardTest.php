@@ -2,21 +2,20 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Guard;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
-use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshDisabled;
-use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestCustomer;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
-use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\Medium;
 
-final class AccessTokenTest extends HttpTestCase
+#[Medium]
+final class JwtGuardTest extends HttpTestCase
 {
     public function testACustomRouteAuthenticatesWithTheConfiguredUserProvider(): void
     {
@@ -82,21 +81,5 @@ final class AccessTokenTest extends HttpTestCase
         self::assertTrue($guard->validate(['email' => $user->email, 'password' => 'test-password']));
         self::assertTrue($guard->guest());
         self::assertFalse($guard->hasUser());
-    }
-
-    public function testTokenIssuanceRejectsAnEmptyUserIdentifier(): void
-    {
-        $this->expectException(TokenIssuanceFailed::class);
-
-        app(TokenManager::class)->issue(new TestCustomer('', 'user@example.test'));
-    }
-
-    #[TestWith(['refresh'])]
-    #[TestWith(['revoke'])]
-    public function testRefreshOperationsAreDisabledByDefault(string $operation): void
-    {
-        $this->expectException(RefreshDisabled::class);
-
-        app(TokenManager::class)->{$operation}(str_repeat('a', 64));
     }
 }

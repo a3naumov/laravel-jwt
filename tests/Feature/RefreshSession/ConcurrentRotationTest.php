@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\RefreshSession;
 
 use A3Naumov\JwtAuth\Laravel\Tests\Support\RefreshTestCase;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Large;
 use Symfony\Component\Process\Process;
 
+#[Large]
 final class ConcurrentRotationTest extends RefreshTestCase
 {
     private ?string $databaseFile = null;
@@ -46,7 +48,7 @@ final class ConcurrentRotationTest extends RefreshTestCase
     public function testConcurrentRotationHasOneWinnerAndRevokesTheReplayedSession(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
-        $command = [PHP_BINARY, __DIR__.'/../Support/rotate-refresh.php', $this->databaseFile];
+        $command = [PHP_BINARY, dirname(__DIR__, 2).'/Support/rotate-refresh.php', $this->databaseFile];
         $workers = [
             new Process($command, input: $issued->refreshToken->value, timeout: 15),
             new Process($command, input: $issued->refreshToken->value, timeout: 15),

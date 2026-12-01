@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Authentication;
 
 use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\Guard\LaravelJwtUserAdapter;
@@ -12,7 +12,9 @@ use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\Medium;
 
+#[Medium]
 final class CustomerAuthenticationTest extends RefreshTestCase
 {
     protected function defineRoutes($router): void
