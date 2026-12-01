@@ -1,0 +1,14 @@
+{
+    "name": "a3naumov/laravel-jwt",
+    "description": "JWT support for Laravel",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "A3Naumov\\JwtAuth\\Laravel\\": "src/"
+        }
+    }
+}
