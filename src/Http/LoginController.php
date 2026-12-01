@@ -11,7 +11,6 @@ use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Timebox;
-use InvalidArgumentException;
 
 final readonly class LoginController
 {
@@ -26,15 +25,14 @@ final readonly class LoginController
 
     public function __invoke(Request $request): JsonResponse
     {
-        $settings = $this->config->get('jwt-auth.credentials');
-        $identifierField = $settings['identifier_field'];
-        $passwordField = $settings['password_field'];
-        $identifierKey = $settings['identifier_key'];
-        if (!is_string($identifierKey) || $identifierKey === '' || $identifierKey === 'password'
+        $identifierField = $this->config->get('jwt-auth.credentials.identifier_field');
+        $passwordField = $this->config->get('jwt-auth.credentials.password_field');
+        $identifierKey = $this->config->get('jwt-auth.credentials.identifier_key');
+        if (!is_string($identifierKey) || '' === $identifierKey || 'password' === $identifierKey
             || !is_string($identifierField) || !is_string($passwordField) || $identifierField === $passwordField
             || !preg_match('/\A[A-Za-z_][A-Za-z0-9_-]*\z/', $identifierField)
             || !preg_match('/\A[A-Za-z_][A-Za-z0-9_-]*\z/', $passwordField)) {
-            throw new InvalidArgumentException('JWT credential field names must be distinct top-level fields.');
+            throw new \InvalidArgumentException('JWT credential field names must be distinct top-level fields.');
         }
 
         // Read the original value so Laravel's trimming middleware cannot alter a renamed password field.
@@ -54,7 +52,7 @@ final readonly class LoginController
             200_000,
         );
 
-        if ($user === null) {
+        if (null === $user) {
             return new JsonResponse(['message' => 'Invalid credentials.'], 401);
         }
 

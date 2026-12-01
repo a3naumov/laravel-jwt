@@ -10,9 +10,6 @@ use A3Naumov\JwtAuth\Laravel\Internal\RefreshSessions;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Config\Repository;
-use InvalidArgumentException;
-use LogicException;
-use SensitiveParameter;
 
 final readonly class TokenManager
 {
@@ -27,8 +24,8 @@ final readonly class TokenManager
     public function issue(Authenticatable $user): IssuedTokens
     {
         $identifier = $user->getAuthIdentifier();
-        if ((!is_int($identifier) && !is_string($identifier)) || (string) $identifier === '') {
-            throw new InvalidArgumentException('The JWT subject must be a nonempty string or integer user identifier.');
+        if ((!is_int($identifier) && !is_string($identifier)) || '' === $identifier) {
+            throw new \InvalidArgumentException('The JWT subject must be a nonempty string or integer user identifier.');
         }
 
         return $this->config->get('jwt-auth.refresh.enabled')
@@ -36,7 +33,7 @@ final readonly class TokenManager
             : $this->accessTokens->issue((string) $identifier);
     }
 
-    public function refresh(#[SensitiveParameter] string $token): IssuedTokens
+    public function refresh(#[\SensitiveParameter] string $token): IssuedTokens
     {
         $this->ensureRefreshEnabled();
         $guard = JwtGuard::configured($this->auth, $this->config);
@@ -44,7 +41,7 @@ final readonly class TokenManager
         return $this->refreshSessions->rotate($token, $guard->getProvider());
     }
 
-    public function revoke(#[SensitiveParameter] ?string $token): void
+    public function revoke(#[\SensitiveParameter] ?string $token): void
     {
         $this->ensureRefreshEnabled();
         $this->refreshSessions->revoke($token);
@@ -53,7 +50,7 @@ final readonly class TokenManager
     private function ensureRefreshEnabled(): void
     {
         if (!$this->config->get('jwt-auth.refresh.enabled')) {
-            throw new LogicException('JWT refresh is disabled.');
+            throw new \LogicException('JWT refresh is disabled.');
         }
     }
 }

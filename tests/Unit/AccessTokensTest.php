@@ -6,8 +6,6 @@ namespace A3Naumov\JwtAuth\Laravel\Tests\Unit;
 
 use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestClock;
-use DateTimeImmutable;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 final class AccessTokensTest extends TestCase
@@ -21,9 +19,9 @@ final class AccessTokensTest extends TestCase
         'leeway' => 0,
     ];
 
-    public function test_signature_issuer_audience_and_time_are_validated(): void
+    public function testSignatureIssuerAudienceAndTimeAreValidated(): void
     {
-        $clock = new TestClock(new DateTimeImmutable('2026-12-01T12:00:00Z'));
+        $clock = new TestClock(new \DateTimeImmutable('2026-12-01T12:00:00Z'));
         $tokens = AccessTokens::fromConfig(self::SETTINGS, $clock);
         $issued = $tokens->issue('0');
 
@@ -43,14 +41,14 @@ final class AccessTokensTest extends TestCase
         self::assertNull($tokens->subject($issued->accessToken));
     }
 
-    public function test_a_short_hmac_key_is_rejected(): void
+    public function testAShortHmacKeyIsRejected(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
-        AccessTokens::fromConfig(['secret' => base64_encode('short')] + self::SETTINGS, new TestClock(new DateTimeImmutable()));
+        AccessTokens::fromConfig(['secret' => base64_encode('short')] + self::SETTINGS, new TestClock(new \DateTimeImmutable()));
     }
 
-    public function test_rsa_signing_and_verification(): void
+    public function testRsaSigningAndVerification(): void
     {
         $privatePath = tempnam(sys_get_temp_dir(), 'jwt-private-');
         $publicPath = tempnam(sys_get_temp_dir(), 'jwt-public-');
@@ -64,7 +62,7 @@ final class AccessTokensTest extends TestCase
                 'private_key' => $privatePath,
                 'public_key' => $publicPath,
                 'passphrase' => 'passphrase',
-            ] + self::SETTINGS, new TestClock(new DateTimeImmutable()));
+            ] + self::SETTINGS, new TestClock(new \DateTimeImmutable()));
 
             self::assertSame('uuid', $tokens->subject($tokens->issue('uuid')->accessToken));
         } finally {

@@ -11,8 +11,6 @@ use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
-use InvalidArgumentException;
-use SensitiveParameter;
 
 /** @internal */
 final class JwtGuard implements Guard
@@ -29,9 +27,10 @@ final class JwtGuard implements Guard
 
     public static function configured(Factory $auth, Repository $config): self
     {
-        $guard = $auth->guard($config->get('jwt-auth.guard'));
+        $name = $config->get('jwt-auth.guard');
+        $guard = is_string($name) ? $auth->guard($name) : null;
         if (!$guard instanceof self) {
-            throw new InvalidArgumentException('Set jwt-auth.guard to the name of a guard using the jwt driver.');
+            throw new \InvalidArgumentException('Set jwt-auth.guard to the name of a guard using the jwt driver.');
         }
 
         return $guard;
@@ -45,33 +44,39 @@ final class JwtGuard implements Guard
 
     public function user(): ?Authenticatable
     {
-        if ($this->user !== null) {
+        if (null !== $this->user) {
             return $this->user;
         }
 
-        $header = $this->request->headers->get('Authorization', '');
-        if (!preg_match('/\ABearer +([A-Za-z0-9_.-]+)\z/i', $header, $matches)) {
+        $header = $this->request->headers->get('Authorization');
+        if (null === $header || !preg_match('/\ABearer +([A-Za-z0-9_.-]+)\z/i', $header, $matches)) {
             return null;
         }
 
         $subject = $this->accessTokens->subject($matches[1]);
 
-        return $subject === null ? null : $this->user = $this->provider->retrieveById($subject);
+        return null === $subject ? null : $this->user = $this->provider->retrieveById($subject);
     }
 
-    public function validate(#[SensitiveParameter] array $credentials = []): bool
+    /**
+     * @param array<array-key, mixed> $credentials
+     */
+    public function validate(#[\SensitiveParameter] array $credentials = []): bool
     {
-        return $this->verifiedUser($credentials) !== null;
+        return null !== $this->verifiedUser($credentials);
     }
 
-    public function verifiedUser(#[SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Authenticatable
+    /**
+     * @param array<array-key, mixed> $credentials
+     */
+    public function verifiedUser(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Authenticatable
     {
         if (!is_string($credentials['password'] ?? null)) {
             return null;
         }
 
         $user = $this->provider->retrieveByCredentials($credentials);
-        if ($user === null || !$this->provider->validateCredentials($user, $credentials)) {
+        if (null === $user || !$this->provider->validateCredentials($user, $credentials)) {
             return null;
         }
         if ($rehashPassword) {

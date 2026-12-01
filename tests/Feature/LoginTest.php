@@ -16,7 +16,7 @@ final class LoginTest extends HttpTestCase
         $app['config']->set('jwt-auth.routes.login.enabled', true);
     }
 
-    public function test_a_user_can_log_in_and_use_the_token_on_a_protected_route(): void
+    public function testAUserCanLogInAndUseTheTokenOnAProtectedRoute(): void
     {
         $user = $this->user();
         $response = $this->postJson('/api/auth/login', [
@@ -33,7 +33,7 @@ final class LoginTest extends HttpTestCase
             ->assertJsonPath('id', $user->id);
     }
 
-    public function test_invalid_credentials_and_invalid_input_have_distinct_statuses(): void
+    public function testInvalidCredentialsAndInvalidInputHaveDistinctStatuses(): void
     {
         $user = $this->user();
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'incorrect'])
@@ -47,7 +47,7 @@ final class LoginTest extends HttpTestCase
     }
 
     #[DefineEnvironment('configureLogin')]
-    public function test_the_route_credentials_and_response_fields_can_be_overridden(): void
+    public function testTheRouteCredentialsAndResponseFieldsCanBeOverridden(): void
     {
         $user = $this->user();
         $user->update(['password' => Hash::make(' password with spaces ')]);

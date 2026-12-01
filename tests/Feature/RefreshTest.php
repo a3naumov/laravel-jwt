@@ -11,7 +11,7 @@ use Orchestra\Testbench\Attributes\DefineEnvironment;
 
 final class RefreshTest extends RefreshTestCase
 {
-    public function test_json_refresh_rotates_the_token_and_repeat_use_revokes_its_session(): void
+    public function testJsonRefreshRotatesTheTokenAndRepeatUseRevokesItsSession(): void
     {
         $user = $this->user();
         $login = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
@@ -36,7 +36,7 @@ final class RefreshTest extends RefreshTestCase
         $this->postJson('/api/auth/refresh', ['refresh_token' => $secondSession->refreshToken])->assertOk();
     }
 
-    public function test_logout_is_idempotent_and_leaves_the_access_token_valid_until_expiration(): void
+    public function testLogoutIsIdempotentAndLeavesTheAccessTokenValidUntilExpiration(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
         $body = ['refresh_token' => $issued->refreshToken];
@@ -47,7 +47,7 @@ final class RefreshTest extends RefreshTestCase
         $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken])->assertOk();
     }
 
-    public function test_sliding_expiration_is_capped_and_pruning_removes_the_history(): void
+    public function testSlidingExpirationIsCappedAndPruningRemovesTheHistory(): void
     {
         config()->set([
             'jwt-auth.refresh.ttl' => 60,
@@ -68,7 +68,7 @@ final class RefreshTest extends RefreshTestCase
         $this->assertDatabaseCount('jwt_refresh_tokens', 0);
     }
 
-    public function test_missing_or_deleted_users_cannot_refresh(): void
+    public function testMissingOrDeletedUsersCannotRefresh(): void
     {
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
@@ -79,7 +79,7 @@ final class RefreshTest extends RefreshTestCase
         self::assertNotNull(DB::table('jwt_refresh_sessions')->value('revoked_at'));
     }
 
-    public function test_json_refresh_ignores_cookies(): void
+    public function testJsonRefreshIgnoresCookies(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
 
@@ -89,9 +89,9 @@ final class RefreshTest extends RefreshTestCase
             ->assertCookieMissing('jwt_refresh');
     }
 
-    public function test_default_refresh_requests_do_not_consume_the_login_limit(): void
+    public function testDefaultRefreshRequestsDoNotConsumeTheLoginLimit(): void
     {
-        for ($attempt = 0; $attempt < 10; $attempt++) {
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
             $this->postJson('/api/auth/refresh')->assertUnauthorized();
         }
 
@@ -101,7 +101,7 @@ final class RefreshTest extends RefreshTestCase
     }
 
     #[DefineEnvironment('customRefreshPaths')]
-    public function test_refresh_parameters_and_routes_are_independently_configurable(): void
+    public function testRefreshParametersAndRoutesAreIndependentlyConfigurable(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
         $this->postJson('/api/auth/refresh')->assertNotFound();

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Exception;
 
-use RuntimeException;
-
-final class InvalidRefreshToken extends RuntimeException
+final class InvalidRefreshToken extends \RuntimeException
 {
     public function __construct()
     {

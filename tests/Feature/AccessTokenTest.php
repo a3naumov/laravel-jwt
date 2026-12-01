@@ -9,7 +9,7 @@ use A3Naumov\JwtAuth\Laravel\TokenManager;
 
 final class AccessTokenTest extends HttpTestCase
 {
-    public function test_a_custom_route_authenticates_with_the_configured_user_provider(): void
+    public function testACustomRouteAuthenticatesWithTheConfiguredUserProvider(): void
     {
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
@@ -21,7 +21,7 @@ final class AccessTokenTest extends HttpTestCase
         $this->getJson('/protected')->assertUnauthorized();
     }
 
-    public function test_an_expired_token_cannot_authenticate(): void
+    public function testAnExpiredTokenCannotAuthenticate(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
         $this->clock->current = $issued->accessExpiresAt;
@@ -30,7 +30,7 @@ final class AccessTokenTest extends HttpTestCase
             ->assertUnauthorized();
     }
 
-    public function test_a_deleted_user_cannot_authenticate(): void
+    public function testADeletedUserCannotAuthenticate(): void
     {
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
@@ -40,7 +40,7 @@ final class AccessTokenTest extends HttpTestCase
             ->assertUnauthorized();
     }
 
-    public function test_the_authorization_header_is_the_only_token_source(): void
+    public function testTheAuthorizationHeaderIsTheOnlyTokenSource(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
 

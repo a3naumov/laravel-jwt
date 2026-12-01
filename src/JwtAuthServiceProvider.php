@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
+use A3Naumov\JwtAuth\Laravel\Console\PruneRefreshSessions;
 use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Internal\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
-use A3Naumov\JwtAuth\Laravel\Console\PruneRefreshSessions;
+use Illuminate\Auth\AuthManager;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
-use InvalidArgumentException;
 use Psr\Clock\ClockInterface;
 
 final class JwtAuthServiceProvider extends ServiceProvider
@@ -21,15 +23,19 @@ final class JwtAuthServiceProvider extends ServiceProvider
 
         $this->app->singletonIf(ClockInterface::class, SystemClock::class);
         $this->app->singleton(AccessTokens::class, static function (Application $app): AccessTokens {
-            $settings = $app['config']->get('jwt-auth.access');
-            $settings['issuer'] ??= $app['config']->get('app.url');
-            $settings['audience'] ??= $app['config']->get('app.url');
+            $config = $app->make(Repository::class);
+            $settings = $config->get('jwt-auth.access');
+            if (!is_array($settings)) {
+                throw new \InvalidArgumentException('JWT access settings must be an array.');
+            }
+            $settings['issuer'] ??= $config->get('app.url');
+            $settings['audience'] ??= $config->get('app.url');
 
             return AccessTokens::fromConfig($settings, $app->make(ClockInterface::class));
         });
         $this->app->bind(
             JwtGuard::class,
-            static fn (Application $app): JwtGuard => JwtGuard::configured($app['auth'], $app['config']),
+            static fn (Application $app): JwtGuard => JwtGuard::configured($app->make(AuthManager::class), $app->make(Repository::class)),
         );
     }
 
@@ -43,17 +49,17 @@ final class JwtAuthServiceProvider extends ServiceProvider
         ], 'jwt-auth-migrations');
         $this->commands([PruneRefreshSessions::class]);
 
-        $this->app['auth']->extend('jwt', static function (Application $app, string $name, array $config): JwtGuard {
-            if ($name !== $app['config']->get('jwt-auth.guard') || !is_string($config['provider'] ?? null)) {
-                throw new InvalidArgumentException('Set jwt-auth.guard to the JWT guard name and configure its user provider.');
+        $this->app->make(AuthManager::class)->extend('jwt', function (Application $app, string $name, array $config): JwtGuard {
+            if ($name !== $app->make(Repository::class)->get('jwt-auth.guard') || !is_string($config['provider'] ?? null)) {
+                throw new \InvalidArgumentException('Set jwt-auth.guard to the JWT guard name and configure its user provider.');
             }
 
-            $provider = $app['auth']->createUserProvider($config['provider']);
-            if ($provider === null) {
-                throw new InvalidArgumentException('The JWT guard requires a configured Laravel user provider.');
+            $provider = $app->make(AuthManager::class)->createUserProvider($config['provider']);
+            if (null === $provider) {
+                throw new \InvalidArgumentException('The JWT guard requires a configured Laravel user provider.');
             }
 
-            $guard = new JwtGuard($app['request'], $provider, $app->make(AccessTokens::class));
+            $guard = new JwtGuard($app->make(Request::class), $provider, $app->make(AccessTokens::class));
             $app->refresh('request', $guard, 'setRequest');
 
             return $guard;

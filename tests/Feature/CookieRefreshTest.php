@@ -15,7 +15,7 @@ final class CookieRefreshTest extends RefreshTestCase
         $app['config']->set('jwt-auth.refresh.transport', 'cookie');
     }
 
-    public function test_cookie_login_refresh_and_logout_follow_the_configured_cookie_scope(): void
+    public function testCookieLoginRefreshAndLogoutFollowTheConfiguredCookieScope(): void
     {
         config()->set([
             'jwt-auth.refresh.ttl' => 90,
@@ -62,7 +62,7 @@ final class CookieRefreshTest extends RefreshTestCase
         $this->postJson('/api/auth/refresh')->assertUnauthorized();
     }
 
-    public function test_package_cookie_endpoints_reject_missing_and_untrusted_origins(): void
+    public function testPackageCookieEndpointsRejectMissingAndUntrustedOrigins(): void
     {
         foreach (['login', 'refresh', 'logout'] as $action) {
             $this->postJson('/api/auth/'.$action)->assertForbidden();

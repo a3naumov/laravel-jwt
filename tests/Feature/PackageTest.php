@@ -21,7 +21,7 @@ final class PackageTest extends TestCase
         $app['config']->set('jwt-auth.guard', 'private-api');
     }
 
-    public function test_it_boots_and_publishes_configuration_without_overriding_host_values(): void
+    public function testItBootsAndPublishesConfigurationWithoutOverridingHostValues(): void
     {
         self::assertInstanceOf(Application::class, $this->app);
         self::assertSame('private-api', config('jwt-auth.guard'));
@@ -31,7 +31,7 @@ final class PackageTest extends TestCase
         );
     }
 
-    public function test_login_is_not_registered_by_default(): void
+    public function testLoginIsNotRegisteredByDefault(): void
     {
         $this->postJson('/api/auth/login')->assertNotFound();
     }

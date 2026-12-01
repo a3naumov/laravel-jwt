@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Support;
 
 use A3Naumov\JwtAuth\Laravel\JwtAuthServiceProvider;
-use DateTimeImmutable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +39,7 @@ abstract class HttpTestCase extends TestCase
             'cache.default' => 'array',
         ]);
 
-        $this->clock = new TestClock(new DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $this->clock = new TestClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $app->instance(ClockInterface::class, $this->clock);
     }
 
