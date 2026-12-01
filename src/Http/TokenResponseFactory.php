@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace A3Naumov\JwtAuth\Laravel\Http;
+
+use A3Naumov\JwtAuth\Laravel\IssuedTokens;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Http\JsonResponse;
+use InvalidArgumentException;
+
+final readonly class TokenResponseFactory
+{
+    public function __construct(private Repository $config)
+    {
+    }
+
+    public function make(IssuedTokens $tokens): JsonResponse
+    {
+        $names = $this->config->get('jwt-auth.response');
+        $values = [
+            'access_token' => $tokens->accessToken,
+            'token_type' => 'Bearer',
+            'expires_in' => $tokens->accessTtl,
+        ];
+        $payload = [];
+        foreach ($values as $key => $value) {
+            $name = $names[$key] ?? null;
+            if (!is_string($name) || $name === '' || array_key_exists($name, $payload)) {
+                throw new InvalidArgumentException('JWT response fields must have distinct, nonempty names.');
+            }
+
+            $payload[$name] = $value;
+        }
+
+        return new JsonResponse($payload, headers: ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
+    }
+}

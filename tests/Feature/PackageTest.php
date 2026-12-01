@@ -30,4 +30,9 @@ final class PackageTest extends TestCase
             ServiceProvider::pathsToPublish(JwtAuthServiceProvider::class, 'jwt-auth-config'),
         );
     }
+
+    public function test_login_is_not_registered_by_default(): void
+    {
+        $this->postJson('/api/auth/login')->assertNotFound();
+    }
 }

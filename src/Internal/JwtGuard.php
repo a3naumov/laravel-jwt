@@ -48,12 +48,23 @@ final class JwtGuard implements Guard
 
     public function validate(#[SensitiveParameter] array $credentials = []): bool
     {
+        return $this->verifiedUser($credentials) !== null;
+    }
+
+    public function verifiedUser(#[SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Authenticatable
+    {
         if (!is_string($credentials['password'] ?? null)) {
-            return false;
+            return null;
         }
 
         $user = $this->provider->retrieveByCredentials($credentials);
+        if ($user === null || !$this->provider->validateCredentials($user, $credentials)) {
+            return null;
+        }
+        if ($rehashPassword) {
+            $this->provider->rehashPasswordIfRequired($user, $credentials);
+        }
 
-        return $user !== null && $this->provider->validateCredentials($user, $credentials);
+        return $user;
     }
 }

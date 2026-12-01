@@ -26,6 +26,14 @@ final class JwtAuthServiceProvider extends ServiceProvider
 
             return AccessTokens::fromConfig($settings, $app->make(ClockInterface::class));
         });
+        $this->app->bind(JwtGuard::class, static function (Application $app): JwtGuard {
+            $guard = $app['auth']->guard($app['config']->get('jwt-auth.guard'));
+            if (!$guard instanceof JwtGuard) {
+                throw new InvalidArgumentException('Set jwt-auth.guard to the name of a guard using the jwt driver.');
+            }
+
+            return $guard;
+        });
     }
 
     public function boot(): void
@@ -49,5 +57,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
 
             return $guard;
         });
+
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
     }
 }
