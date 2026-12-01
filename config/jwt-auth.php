@@ -27,6 +27,16 @@ return [
         'access_token' => 'access_token',
         'token_type' => 'token_type',
         'expires_in' => 'expires_in',
+        'refresh_token' => 'refresh_token',
+        'refresh_expires_in' => 'refresh_expires_in',
+    ],
+
+    'refresh' => [
+        'enabled' => false,
+        'request_field' => 'refresh_token',
+        'ttl' => 14 * 24 * 60 * 60, // seconds
+        'sliding' => false,
+        'max_ttl' => 30 * 24 * 60 * 60, // seconds, used when sliding is enabled
     ],
 
     'routes' => [
@@ -35,6 +45,18 @@ return [
             'path' => '/api/auth/login',
             'name' => 'jwt-auth.login',
             'middleware' => null, // null uses ['api', 'throttle:10,1']
+        ],
+        'refresh' => [
+            'enabled' => false,
+            'path' => '/api/auth/refresh',
+            'name' => 'jwt-auth.refresh',
+            'middleware' => null, // null uses ['api', 'throttle:60,1']
+        ],
+        'logout' => [
+            'enabled' => false,
+            'path' => '/api/auth/logout',
+            'name' => 'jwt-auth.logout',
+            'middleware' => null, // null uses ['api', 'throttle:60,1']
         ],
     ],
 ];

@@ -23,6 +23,10 @@ final readonly class TokenResponseFactory
             'token_type' => 'Bearer',
             'expires_in' => $tokens->accessTtl,
         ];
+        if ($tokens->refreshToken !== null) {
+            $values['refresh_token'] = $tokens->refreshToken;
+            $values['refresh_expires_in'] = $tokens->refreshTtl;
+        }
         $payload = [];
         foreach ($values as $key => $value) {
             $name = $names[$key] ?? null;

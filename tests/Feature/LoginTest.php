@@ -24,7 +24,8 @@ final class LoginTest extends HttpTestCase
             'password' => 'test-password',
         ])->assertOk()
             ->assertJsonPath('token_type', 'Bearer')
-            ->assertJsonPath('expires_in', 900);
+            ->assertJsonPath('expires_in', 900)
+            ->assertJsonMissingPath('refresh_token');
 
         self::assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->getJson('/protected', ['Authorization' => 'Bearer '.$response->json('access_token')])

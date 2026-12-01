@@ -31,6 +31,7 @@ abstract class HttpTestCase extends TestCase
             'auth.providers.test-users' => ['driver' => 'eloquent', 'model' => TestUser::class],
             'jwt-auth.access.secret' => base64_encode(str_repeat('a', 32)),
             'database.default' => 'testing',
+            'database.connections.testing.foreign_key_constraints' => true,
             'hashing.bcrypt.rounds' => 4,
             'cache.default' => 'array',
         ]);

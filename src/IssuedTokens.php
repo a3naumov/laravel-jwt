@@ -13,6 +13,9 @@ final readonly class IssuedTokens
         #[SensitiveParameter] public string $accessToken,
         public DateTimeImmutable $accessExpiresAt,
         public int $accessTtl,
+        #[SensitiveParameter] public ?string $refreshToken = null,
+        public ?DateTimeImmutable $refreshExpiresAt = null,
+        public ?int $refreshTtl = null,
     ) {
     }
 }

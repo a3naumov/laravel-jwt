@@ -6,9 +6,12 @@ namespace A3Naumov\JwtAuth\Laravel\Internal;
 
 use Illuminate\Auth\GuardHelpers;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Auth\UserProvider;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 /** @internal */
@@ -22,6 +25,16 @@ final class JwtGuard implements Guard
         private readonly AccessTokens $accessTokens,
     ) {
         $this->setProvider($provider);
+    }
+
+    public static function configured(Factory $auth, Repository $config): self
+    {
+        $guard = $auth->guard($config->get('jwt-auth.guard'));
+        if (!$guard instanceof self) {
+            throw new InvalidArgumentException('Set jwt-auth.guard to the name of a guard using the jwt driver.');
+        }
+
+        return $guard;
     }
 
     public function setRequest(Request $request): void

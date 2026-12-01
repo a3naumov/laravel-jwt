@@ -7,6 +7,7 @@ namespace A3Naumov\JwtAuth\Laravel;
 use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Internal\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
+use A3Naumov\JwtAuth\Laravel\Console\PruneRefreshSessions;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -26,14 +27,10 @@ final class JwtAuthServiceProvider extends ServiceProvider
 
             return AccessTokens::fromConfig($settings, $app->make(ClockInterface::class));
         });
-        $this->app->bind(JwtGuard::class, static function (Application $app): JwtGuard {
-            $guard = $app['auth']->guard($app['config']->get('jwt-auth.guard'));
-            if (!$guard instanceof JwtGuard) {
-                throw new InvalidArgumentException('Set jwt-auth.guard to the name of a guard using the jwt driver.');
-            }
-
-            return $guard;
-        });
+        $this->app->bind(
+            JwtGuard::class,
+            static fn (Application $app): JwtGuard => JwtGuard::configured($app['auth'], $app['config']),
+        );
     }
 
     public function boot(): void
@@ -41,6 +38,10 @@ final class JwtAuthServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../config/jwt-auth.php' => $this->app->configPath('jwt-auth.php'),
         ], 'jwt-auth-config');
+        $this->publishesMigrations([
+            __DIR__.'/../database/migrations' => $this->app->databasePath('migrations'),
+        ], 'jwt-auth-migrations');
+        $this->commands([PruneRefreshSessions::class]);
 
         $this->app['auth']->extend('jwt', static function (Application $app, string $name, array $config): JwtGuard {
             if ($name !== $app['config']->get('jwt-auth.guard') || !is_string($config['provider'] ?? null)) {
