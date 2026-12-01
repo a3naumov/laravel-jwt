@@ -15,9 +15,11 @@ use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
 use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\RefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\TransactionalRefreshSessionRepository;
+use A3Naumov\JwtAuth\Laravel\Routing\JwtRouteRegistrar;
 use A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
@@ -66,7 +68,9 @@ final class JwtAuthServiceProvider extends ServiceProvider
         }
 
         try {
-            $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+            if (!($this->app instanceof CachesRoutes && $this->app->routesAreCached())) {
+                $this->app->make(JwtRouteRegistrar::class)->register();
+            }
         }
         catch (\Throwable $exception) {
             if ($exception instanceof InvalidConfiguration) {

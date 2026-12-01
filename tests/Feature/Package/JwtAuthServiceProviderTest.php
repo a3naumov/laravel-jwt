@@ -40,6 +40,17 @@ final class JwtAuthServiceProviderTest extends TestCase
         $this->postJson('/api/auth/login')->assertNotFound();
     }
 
+    public function testItSkipsRouteRegistrationWhenRoutesAreCached(): void
+    {
+        self::assertInstanceOf(Application::class, $this->app);
+        $this->app->instance('routes.cached', true);
+        $this->app['config']->set('jwt-auth.routes.login.enabled', true);
+
+        new JwtAuthServiceProvider($this->app)->boot();
+
+        $this->postJson('/api/auth/login')->assertNotFound();
+    }
+
     public function testGuardRequiresAPackageUserProviderBinding(): void
     {
         config()->set('auth.guards.private-api', ['driver' => 'jwt', 'provider' => 'users']);
