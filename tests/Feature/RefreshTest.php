@@ -89,6 +89,17 @@ final class RefreshTest extends RefreshTestCase
             ->assertCookieMissing('jwt_refresh');
     }
 
+    public function test_default_refresh_requests_do_not_consume_the_login_limit(): void
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->postJson('/api/auth/refresh')->assertUnauthorized();
+        }
+
+        $user = $this->user();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
+            ->assertOk();
+    }
+
     #[DefineEnvironment('customRefreshPaths')]
     public function test_refresh_parameters_and_routes_are_independently_configurable(): void
     {

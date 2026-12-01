@@ -54,19 +54,19 @@ return [
             'enabled' => false,
             'path' => '/api/auth/login',
             'name' => 'jwt-auth.login',
-            'middleware' => null, // null uses ['api', 'throttle:10,1']
+            'middleware' => null, // null uses the api group and a login limit of 10 requests per minute
         ],
         'refresh' => [
             'enabled' => false,
             'path' => '/api/auth/refresh',
             'name' => 'jwt-auth.refresh',
-            'middleware' => null, // null uses ['api', 'throttle:60,1']
+            'middleware' => null, // null uses the api group and a refresh limit of 60 requests per minute
         ],
         'logout' => [
             'enabled' => false,
             'path' => '/api/auth/logout',
             'name' => 'jwt-auth.logout',
-            'middleware' => null, // null uses ['api', 'throttle:60,1']
+            'middleware' => null, // null uses the api group and a logout limit of 60 requests per minute
         ],
     ],
 ];

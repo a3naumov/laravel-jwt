@@ -9,11 +9,11 @@ use A3Naumov\JwtAuth\Laravel\Http\RequireTrustedOrigin;
 use Illuminate\Support\Facades\Route;
 
 $routes = [
-    'login' => [LoginController::class, 'throttle:10,1'],
+    'login' => [LoginController::class, 10],
 ];
 if (config('jwt-auth.refresh.enabled')) {
-    $routes['refresh'] = [RefreshController::class, 'throttle:60,1'];
-    $routes['logout'] = [LogoutController::class, 'throttle:60,1'];
+    $routes['refresh'] = [RefreshController::class, 60];
+    $routes['logout'] = [LogoutController::class, 60];
 }
 
 foreach ($routes as $name => [$controller, $limit]) {
@@ -22,6 +22,6 @@ foreach ($routes as $name => [$controller, $limit]) {
         Route::post($route['path'], $controller)
             ->name($route['name'])
             ->middleware(RequireTrustedOrigin::class)
-            ->middleware($route['middleware'] ?? ['api', $limit]);
+            ->middleware($route['middleware'] ?? ['api', "throttle:$limit,1,jwt-auth.$name:"]);
     }
 }
