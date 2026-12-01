@@ -1,5 +1,26 @@
+# IDE and operating system files
 /.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
 
+# Composer dependencies and local credentials
 /composer.lock
 /vendor/
+/auth.json
+
+# Local environment files
+/.env
+/.env.local
+/.env.*.local
+
+# Local tool configuration
+/.php-cs-fixer.php
+/phpstan.neon
+/phpunit.xml
+
+# Caches and coverage reports
+/.php-cs-fixer.cache
 /.phpunit.cache/
+/coverage/
+/coverage.xml
