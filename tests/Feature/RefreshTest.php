@@ -4,9 +4,18 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
+use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
+use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
+use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\RefreshTestCase;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 
 final class RefreshTest extends RefreshTestCase
@@ -33,49 +42,135 @@ final class RefreshTest extends RefreshTestCase
 
         $this->postJson('/api/auth/refresh', ['refresh_token' => $first])->assertUnauthorized();
         $this->postJson('/api/auth/refresh', ['refresh_token' => $second])->assertUnauthorized();
-        $this->postJson('/api/auth/refresh', ['refresh_token' => $secondSession->refreshToken])->assertOk();
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $secondSession->refreshToken->value])->assertOk();
     }
 
     public function testLogoutIsIdempotentAndLeavesTheAccessTokenValidUntilExpiration(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
-        $body = ['refresh_token' => $issued->refreshToken];
+        $body = ['refresh_token' => $issued->refreshToken->value];
 
         $this->postJson('/api/auth/logout', $body)->assertNoContent();
         $this->postJson('/api/auth/logout', $body)->assertNoContent();
         $this->postJson('/api/auth/refresh', $body)->assertUnauthorized();
-        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken])->assertOk();
+        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken->value])->assertOk();
     }
 
-    public function testSlidingExpirationIsCappedAndPruningRemovesTheHistory(): void
+    public function testDatabaseFailureUsesAPackageExceptionAndRollsBackTheSession(): void
+    {
+        $user = $this->user();
+        Schema::drop('jwt_refresh_tokens');
+
+        try {
+            app(TokenManager::class)->issue($user);
+            self::fail('Expected refresh session creation to fail.');
+        } catch (RefreshSessionOperationFailed $exception) {
+            self::assertInstanceOf(QueryException::class, $exception->getPrevious());
+            $this->assertDatabaseCount('jwt_refresh_sessions', 0);
+        }
+    }
+
+    public function testRefreshAndLogoutHandleStorageFailures(): void
+    {
+        $issued = app(TokenManager::class)->issue($this->user());
+        $body = ['refresh_token' => $issued->refreshToken->value];
+        Schema::drop('jwt_refresh_tokens');
+        $this->withoutExceptionHandling();
+        Exceptions::fake();
+
+        foreach (['refresh', 'logout'] as $action) {
+            $this->postJson('/api/auth/'.$action, $body)
+                ->assertInternalServerError()
+                ->assertExactJson(['message' => 'Server Error']);
+        }
+
+        Exceptions::assertReported(RefreshSessionOperationFailed::class);
+        Exceptions::assertReportedCount(2);
+    }
+
+    public function testProviderFailureRollsBackRefreshAndLeavesTheTokenUsable(): void
+    {
+        $customer = $this->user();
+        $issued = app(TokenManager::class)->issue($customer);
+        $token = $issued->refreshToken->value;
+        $provider = $this->createMock(AuthenticatableProvider::class);
+        $failure = new UserProviderFailed('Users are temporarily unavailable.');
+        $provider->expects(self::once())->method('findByIdentifier')->with($customer->id)->willThrowException($failure);
+        $this->app->instance(AuthenticatableProvider::class, $provider);
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $token])
+            ->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error']);
+        Exceptions::assertReported(static fn (RefreshSessionOperationFailed $reported): bool => $reported->getPrevious() === $failure);
+        $this->assertDatabaseHas('jwt_refresh_tokens', ['digest' => hash('sha256', $token), 'consumed_at' => null]);
+        $this->assertDatabaseHas('jwt_refresh_sessions', ['subject' => $customer->id, 'revoked_at' => null]);
+
+        $this->app->forgetInstance(AuthenticatableProvider::class);
+        Auth::forgetGuards();
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $token])->assertOk();
+    }
+
+    public function testSlidingExpirationIsCappedAndPruningKeepsActiveSessions(): void
     {
         config()->set([
             'jwt-auth.refresh.ttl' => 60,
             'jwt-auth.refresh.sliding' => true,
             'jwt-auth.refresh.max_ttl' => 90,
         ]);
-        $issued = app(TokenManager::class)->issue($this->user());
+        $user = $this->user();
+        $tokens = app(TokenManager::class);
+        $issued = $tokens->issue($user);
         $this->clock->current = $this->clock->current->modify('+50 seconds');
 
-        $rotated = $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken])
+        $rotated = $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])
             ->assertOk()->assertJsonPath('refresh_expires_in', 40);
         $this->clock->current = $this->clock->current->modify('+40 seconds');
         $this->postJson('/api/auth/refresh', ['refresh_token' => $rotated->json('refresh_token')])
             ->assertUnauthorized();
 
+        $active = $tokens->issue($user);
         $this->artisan('jwt-auth:prune')->expectsOutput('Removed 1 expired refresh sessions.')->assertSuccessful();
-        $this->assertDatabaseCount('jwt_refresh_sessions', 0);
-        $this->assertDatabaseCount('jwt_refresh_tokens', 0);
+        $this->assertDatabaseCount('jwt_refresh_sessions', 1);
+        $this->assertDatabaseCount('jwt_refresh_tokens', 1);
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $active->refreshToken->value])->assertOk();
+    }
+
+    public function testSigningFailureRollsBackTokenConsumptionAndSessionExtension(): void
+    {
+        config()->set([
+            'jwt-auth.refresh.ttl' => 90,
+            'jwt-auth.refresh.sliding' => true,
+            'jwt-auth.refresh.max_ttl' => 180,
+        ]);
+        $issued = app(TokenManager::class)->issue($this->user());
+        $token = $issued->refreshToken->value;
+        $expiresAt = $issued->refreshToken->expiresAt->getTimestamp();
+        $this->clock->current = $this->clock->current->modify('+30 seconds');
+
+        $secret = config('jwt-auth.access.secret');
+        config()->set('jwt-auth.access.secret', 'invalid-secret');
+        $this->app->forgetInstance(AccessTokens::class);
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $token])->assertInternalServerError();
+        Exceptions::assertReported(InvalidConfiguration::class);
+        $this->assertDatabaseHas('jwt_refresh_tokens', ['digest' => hash('sha256', $token), 'consumed_at' => null]);
+        $this->assertDatabaseCount('jwt_refresh_tokens', 1);
+        $this->assertDatabaseHas('jwt_refresh_sessions', ['expires_at' => $expiresAt]);
+
+        config()->set('jwt-auth.access.secret', $secret);
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $token])->assertOk();
     }
 
     public function testMissingOrDeletedUsersCannotRefresh(): void
     {
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
-        $user->delete();
+        DB::table('users')->where('id', $user->id)->delete();
 
         $this->postJson('/api/auth/refresh')->assertUnauthorized();
-        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken])->assertUnauthorized();
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])->assertUnauthorized();
         self::assertNotNull(DB::table('jwt_refresh_sessions')->value('revoked_at'));
     }
 
@@ -83,10 +178,24 @@ final class RefreshTest extends RefreshTestCase
     {
         $issued = app(TokenManager::class)->issue($this->user());
 
-        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken)
+        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken->value)
             ->postJson('/api/auth/refresh')->assertUnauthorized();
-        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken])->assertOk()
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])->assertOk()
             ->assertCookieMissing('jwt_refresh');
+    }
+
+    public function testLoginHandlesDuplicateTokenResponseFieldNames(): void
+    {
+        config()->set('jwt-auth.response.refresh_token', 'access_token');
+        $user = $this->user();
+        $this->withoutExceptionHandling();
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'])
+            ->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error']);
+
+        Exceptions::assertReported(InvalidConfiguration::class);
     }
 
     public function testDefaultRefreshRequestsDoNotConsumeTheLoginLimit(): void
@@ -106,8 +215,8 @@ final class RefreshTest extends RefreshTestCase
         $issued = app(TokenManager::class)->issue($this->user());
         $this->postJson('/api/auth/refresh')->assertNotFound();
         $this->postJson('/api/auth/logout')->assertNotFound();
-        $this->postJson('/renew', ['refresh_token' => $issued->refreshToken])->assertUnauthorized();
-        $this->postJson('/renew', ['refresh' => $issued->refreshToken])->assertOk()
+        $this->postJson('/renew', ['refresh_token' => $issued->refreshToken->value])->assertUnauthorized();
+        $this->postJson('/renew', ['refresh' => $issued->refreshToken->value])->assertOk()
             ->assertJsonStructure(['refreshValue'])
             ->assertJsonMissingPath('refresh_token');
     }

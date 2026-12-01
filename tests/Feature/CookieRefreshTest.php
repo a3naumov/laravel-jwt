@@ -72,7 +72,7 @@ final class CookieRefreshTest extends RefreshTestCase
 
         config()->set('jwt-auth.refresh.cookie.allowed_origins', ['https://client.example.test:8443']);
         $issued = app(TokenManager::class)->issue($this->user());
-        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken);
+        $this->withCredentials()->withUnencryptedCookie('jwt_refresh', $issued->refreshToken->value);
         $this->postJson('/api/auth/refresh', headers: ['Origin' => 'https://client.example.test'])->assertForbidden();
         $this->postJson('/api/auth/refresh', headers: ['Origin' => 'https://client.example.test:8443'])
             ->assertOk()

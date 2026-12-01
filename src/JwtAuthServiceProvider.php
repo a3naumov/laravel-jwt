@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
+use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
+use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
+use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
 use A3Naumov\JwtAuth\Laravel\Console\Command\PruneRefreshSessions;
-use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
-use A3Naumov\JwtAuth\Laravel\Internal\JwtGuard;
-use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
+use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\DefaultRefreshSessionPruner;
 use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
 use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\RefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\TransactionalRefreshSessionRepository;
+use A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager;
 use Illuminate\Auth\AuthManager;
-use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
@@ -22,31 +25,28 @@ use Psr\Clock\ClockInterface;
 
 final class JwtAuthServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws InvalidConfiguration
+     */
     public function register(): void
     {
-        $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
+        try {
+            $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
+        } catch (\Throwable $exception) {
+            throw new InvalidConfiguration('Could not load the JWT configuration.', previous: $exception);
+        }
 
         $this->app->singletonIf(ClockInterface::class, SystemClock::class);
         $this->app->bindIf(RefreshSessionRepository::class, DatabaseRefreshSessionRepository::class);
         $this->app->bindIf(TransactionalRefreshSessionRepository::class, DatabaseRefreshSessionRepository::class);
         $this->app->bindIf(RefreshSessionPruner::class, DefaultRefreshSessionPruner::class);
-        $this->app->singleton(AccessTokens::class, static function (Application $app): AccessTokens {
-            $config = $app->make(Repository::class);
-            $settings = $config->get('jwt-auth.access');
-            if (!is_array($settings)) {
-                throw new \InvalidArgumentException('JWT access settings must be an array.');
-            }
-            $settings['issuer'] ??= $config->get('app.url');
-            $settings['audience'] ??= $config->get('app.url');
-
-            return AccessTokens::fromConfig($settings, $app->make(ClockInterface::class));
-        });
-        $this->app->bind(
-            JwtGuard::class,
-            static fn (Application $app): JwtGuard => JwtGuard::configured($app->make(AuthManager::class), $app->make(Repository::class)),
-        );
+        $this->app->bindIf(TokenManager::class, DefaultTokenManager::class);
+        $this->app->singleton(AccessTokens::class);
     }
 
+    /**
+     * @throws InvalidConfiguration
+     */
     public function boot(): void
     {
         $this->publishes([
@@ -57,22 +57,49 @@ final class JwtAuthServiceProvider extends ServiceProvider
         ], 'jwt-auth-migrations');
         $this->commands([PruneRefreshSessions::class]);
 
-        $this->app->make(AuthManager::class)->extend('jwt', function (Application $app, string $name, array $config): JwtGuard {
-            if ($name !== $app->make(Repository::class)->get('jwt-auth.guard') || !is_string($config['provider'] ?? null)) {
-                throw new \InvalidArgumentException('Set jwt-auth.guard to the JWT guard name and configure its user provider.');
+        try {
+            $this->app->make(AuthManager::class)->extend('jwt', self::createGuard(...));
+        } catch (BindingResolutionException $exception) {
+            throw new InvalidConfiguration('Could not register the JWT guard.', previous: $exception);
+        }
+
+        try {
+            $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        } catch (\Throwable $exception) {
+            if ($exception instanceof InvalidConfiguration) {
+                throw $exception;
             }
 
-            $provider = $app->make(AuthManager::class)->createUserProvider($config['provider']);
-            if (null === $provider) {
-                throw new \InvalidArgumentException('The JWT guard requires a configured Laravel user provider.');
+            throw new InvalidConfiguration('Could not register the JWT routes.', previous: $exception);
+        }
+    }
+
+    /**
+     * @throws InvalidConfiguration
+     */
+    private static function createGuard(Application $app, string $name): JwtGuard
+    {
+        try {
+            if ($name !== $app->make(GuardConfig::class)->name()) {
+                throw new InvalidConfiguration('Set jwt-auth.guard to the configured JWT guard name.');
             }
 
-            $guard = new JwtGuard($app->make(Request::class), $provider, $app->make(AccessTokens::class));
+            if (!$app->bound(AuthenticatableProvider::class)) {
+                throw new InvalidConfiguration('Bind AuthenticatableProvider to a JWT user provider in the application container.');
+            }
+
+            $guard = new JwtGuard(
+                $app->make(Request::class),
+                $app->make(AuthenticatableProvider::class),
+                $app->make(AccessTokens::class),
+            );
             $app->refresh('request', $guard, 'setRequest');
 
             return $guard;
-        });
-
-        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        } catch (InvalidConfiguration $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            throw new InvalidConfiguration('Could not create the JWT guard.', previous: $exception);
+        }
     }
 }

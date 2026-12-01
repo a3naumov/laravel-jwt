@@ -6,6 +6,7 @@ namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
+use Illuminate\Support\Facades\DB;
 
 final class AccessTokenTest extends HttpTestCase
 {
@@ -14,19 +15,20 @@ final class AccessTokenTest extends HttpTestCase
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
 
-        self::assertSame(900, $issued->accessTtl);
-        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken])
+        self::assertSame(900, $issued->accessToken->ttl);
+        self::assertNull($issued->refreshToken);
+        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken->value])
             ->assertOk()
-            ->assertJsonPath('id', $user->getAuthIdentifier());
+            ->assertJsonPath('id', $user->jwtIdentifier());
         $this->getJson('/protected')->assertUnauthorized();
     }
 
     public function testAnExpiredTokenCannotAuthenticate(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());
-        $this->clock->current = $issued->accessExpiresAt;
+        $this->clock->current = $issued->accessToken->expiresAt;
 
-        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken])
+        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken->value])
             ->assertUnauthorized();
     }
 
@@ -34,9 +36,9 @@ final class AccessTokenTest extends HttpTestCase
     {
         $user = $this->user();
         $issued = app(TokenManager::class)->issue($user);
-        $user->delete();
+        DB::table('users')->where('id', $user->id)->delete();
 
-        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken])
+        $this->getJson('/protected', ['Authorization' => 'Bearer '.$issued->accessToken->value])
             ->assertUnauthorized();
     }
 
@@ -44,7 +46,7 @@ final class AccessTokenTest extends HttpTestCase
     {
         $issued = app(TokenManager::class)->issue($this->user());
 
-        $this->getJson('/protected?token='.$issued->accessToken, ['Authorization' => 'Basic '.$issued->accessToken])
+        $this->getJson('/protected?token='.$issued->accessToken->value, ['Authorization' => 'Basic '.$issued->accessToken->value])
             ->assertUnauthorized();
     }
 }

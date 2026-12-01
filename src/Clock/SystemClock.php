@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Internal;
+namespace A3Naumov\JwtAuth\Laravel\Clock;
 
 use Psr\Clock\ClockInterface;
 
-/** @internal */
 final class SystemClock implements ClockInterface
 {
     public function now(): \DateTimeImmutable

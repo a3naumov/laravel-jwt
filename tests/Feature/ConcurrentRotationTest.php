@@ -17,6 +17,7 @@ final class ConcurrentRotationTest extends RefreshTestCase
     {
         parent::defineEnvironment($app);
         $databaseFile = tempnam(sys_get_temp_dir(), 'jwt-rotation-');
+
         if (false === $databaseFile) {
             throw new \RuntimeException('Could not create the SQLite test database.');
         }
@@ -46,19 +47,22 @@ final class ConcurrentRotationTest extends RefreshTestCase
         $issued = app(TokenManager::class)->issue($this->user());
         $command = [PHP_BINARY, __DIR__.'/../Support/rotate-refresh.php', $this->databaseFile];
         $workers = [
-            new Process($command, input: $issued->refreshToken, timeout: 15),
-            new Process($command, input: $issued->refreshToken, timeout: 15),
+            new Process($command, input: $issued->refreshToken->value, timeout: 15),
+            new Process($command, input: $issued->refreshToken->value, timeout: 15),
         ];
         $connection = DB::connection();
 
         try {
             $connection->beginTransaction();
+
             try {
                 // Keep the SQLite write lock until both child processes reach their rotation query.
                 $connection->table('jwt_refresh_sessions')->update(['id' => $connection->raw('id')]);
+
                 foreach ($workers as $worker) {
                     $worker->start();
                 }
+
                 foreach ($workers as $worker) {
                     $signal = '';
                     $started = $worker->waitUntil(static function (string $channel, string $output) use (&$signal): bool {
@@ -75,6 +79,7 @@ final class ConcurrentRotationTest extends RefreshTestCase
             }
 
             $outputs = [];
+
             foreach ($workers as $worker) {
                 self::assertSame(0, $worker->wait(), $worker->getErrorOutput());
                 $outputs[] = $worker->getOutput();

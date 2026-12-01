@@ -4,53 +4,38 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
-use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
-use A3Naumov\JwtAuth\Laravel\Internal\JwtGuard;
-use A3Naumov\JwtAuth\Laravel\Internal\RefreshSessions;
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Contracts\Auth\Factory;
-use Illuminate\Contracts\Config\Repository;
+use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
+use A3Naumov\JwtAuth\Laravel\Exception\Refresh\InvalidRefreshToken;
+use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshDisabled;
+use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
+use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
+use A3Naumov\JwtAuth\Laravel\Token\IssuedTokens;
 
-final readonly class TokenManager
+interface TokenManager
 {
-    public function __construct(
-        private AccessTokens $accessTokens,
-        private RefreshSessions $refreshSessions,
-        private Factory $auth,
-        private Repository $config,
-    ) {
-    }
+    /**
+     * @throws InvalidConfiguration
+     * @throws RefreshSessionOperationFailed
+     * @throws TokenIssuanceFailed
+     * @throws UserProviderFailed
+     */
+    public function issue(Authenticatable $user): IssuedTokens;
 
-    public function issue(Authenticatable $user): IssuedTokens
-    {
-        $identifier = $user->getAuthIdentifier();
-        if ((!is_int($identifier) && !is_string($identifier)) || '' === $identifier) {
-            throw new \InvalidArgumentException('The JWT subject must be a nonempty string or integer user identifier.');
-        }
+    /**
+     * Rotate the refresh token and return both issued tokens.
+     *
+     * @throws InvalidConfiguration
+     * @throws InvalidRefreshToken           if the refresh token is invalid, expired, revoked or already used
+     * @throws RefreshDisabled
+     * @throws RefreshSessionOperationFailed
+     * @throws TokenIssuanceFailed
+     */
+    public function refresh(#[\SensitiveParameter] string $token): IssuedTokens;
 
-        return $this->config->get('jwt-auth.refresh.enabled')
-            ? $this->refreshSessions->start((string) $identifier)
-            : $this->accessTokens->issue((string) $identifier);
-    }
-
-    public function refresh(#[\SensitiveParameter] string $token): IssuedTokens
-    {
-        $this->ensureRefreshEnabled();
-        $guard = JwtGuard::configured($this->auth, $this->config);
-
-        return $this->refreshSessions->rotate($token, $guard->getProvider());
-    }
-
-    public function revoke(#[\SensitiveParameter] ?string $token): void
-    {
-        $this->ensureRefreshEnabled();
-        $this->refreshSessions->revoke($token);
-    }
-
-    private function ensureRefreshEnabled(): void
-    {
-        if (!$this->config->get('jwt-auth.refresh.enabled')) {
-            throw new \LogicException('JWT refresh is disabled.');
-        }
-    }
+    /**
+     * @throws RefreshDisabled
+     * @throws RefreshSessionOperationFailed
+     */
+    public function revoke(#[\SensitiveParameter] ?string $token): void;
 }

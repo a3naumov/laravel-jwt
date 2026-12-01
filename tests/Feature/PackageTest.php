@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 use A3Naumov\JwtAuth\Laravel\JwtAuthServiceProvider;
 use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\ServiceProvider;
 use Orchestra\Testbench\TestCase;
@@ -37,6 +39,16 @@ final class PackageTest extends TestCase
     public function testLoginIsNotRegisteredByDefault(): void
     {
         $this->postJson('/api/auth/login')->assertNotFound();
+    }
+
+    public function testGuardRequiresAPackageUserProviderBinding(): void
+    {
+        config()->set('auth.guards.private-api', ['driver' => 'jwt', 'provider' => 'users']);
+
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('Bind AuthenticatableProvider');
+
+        Auth::guard('private-api');
     }
 
     public function testPruneCommandUsesTheConfiguredPruner(): void

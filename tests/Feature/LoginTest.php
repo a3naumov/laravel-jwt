@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 
@@ -46,11 +49,52 @@ final class LoginTest extends HttpTestCase
             ->assertJsonValidationErrors(['email', 'password']);
     }
 
+    public function testLoginRejectsFormDataWithAJsonValidationResponse(): void
+    {
+        $this->withoutExceptionHandling();
+
+        $this->post('/api/auth/login', ['email' => 'user@example.test', 'password' => 'test-password'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Invalid login payload.')
+            ->assertJsonValidationErrors(['email', 'password']);
+    }
+
+    public function testLoginHandlesConfigurationErrorsDuringGuardResolution(): void
+    {
+        config()->set('jwt-auth.guard', 'missing-guard');
+        $this->withoutExceptionHandling();
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/login', ['email' => 'user@example.test', 'password' => 'test-password'])
+            ->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error']);
+
+        Exceptions::assertReported(InvalidConfiguration::class);
+    }
+
+    public function testLoginHandlesInvalidSigningConfigurationAndCanRetry(): void
+    {
+        $user = $this->user();
+        $credentials = ['email' => $user->email, 'password' => 'test-password'];
+        $secret = config('jwt-auth.access.secret');
+        config()->set('jwt-auth.access.secret', 'invalid-secret');
+        $this->withoutExceptionHandling();
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/login', $credentials)
+            ->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error']);
+        Exceptions::assertReported(InvalidConfiguration::class);
+
+        config()->set('jwt-auth.access.secret', $secret);
+        $this->postJson('/api/auth/login', $credentials)->assertOk();
+    }
+
     #[DefineEnvironment('configureLogin')]
     public function testTheRouteCredentialsAndResponseFieldsCanBeOverridden(): void
     {
         $user = $this->user();
-        $user->update(['password' => Hash::make(' password with spaces ')]);
+        DB::table('users')->where('id', $user->id)->update(['password' => Hash::make(' password with spaces ')]);
 
         self::assertSame('/custom-login', route('custom.login', absolute: false));
         $this->postJson('/api/auth/login')->assertNotFound();

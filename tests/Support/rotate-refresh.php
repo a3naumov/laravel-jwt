@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-use A3Naumov\JwtAuth\Laravel\Exception\InvalidRefreshToken;
-use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
-use A3Naumov\JwtAuth\Laravel\Internal\RefreshSessions;
-use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
-use Illuminate\Auth\DatabaseUserProvider;
+use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
+use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
+use A3Naumov\JwtAuth\Laravel\Config\AccessConfig;
+use A3Naumov\JwtAuth\Laravel\Config\ConfigReader;
+use A3Naumov\JwtAuth\Laravel\Config\RefreshConfig;
+use A3Naumov\JwtAuth\Laravel\Exception\Refresh\InvalidRefreshToken;
+use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessions;
+use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
+use A3Naumov\JwtAuth\Laravel\Tests\Support\TestAuthenticatableProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Database\Capsule\Manager;
 use Illuminate\Hashing\BcryptHasher;
@@ -29,21 +33,27 @@ $connection->beforeExecuting(static function () use (&$rotationStarted): void {
     }
 });
 
-$config = new Repository(['jwt-auth' => ['refresh' => ['sliding' => false]]]);
+$reader = new ConfigReader(new Repository([
+    'jwt-auth' => [
+        'refresh' => ['sliding' => false],
+        'access' => [
+            'algorithm' => 'HS256',
+            'secret' => base64_encode(str_repeat('a', 32)),
+            'issuer' => 'https://api.example.test',
+            'audience' => 'https://api.example.test',
+            'ttl' => 900,
+            'leeway' => 0,
+        ],
+    ],
+]));
 $clock = new SystemClock();
-$access = AccessTokens::fromConfig([
-    'algorithm' => 'HS256',
-    'secret' => base64_encode(str_repeat('a', 32)),
-    'issuer' => 'https://api.example.test',
-    'audience' => 'https://api.example.test',
-    'ttl' => 900,
-    'leeway' => 0,
-], $clock);
-$sessions = new RefreshSessions($database->getDatabaseManager(), $config, $clock, $access);
-$users = new DatabaseUserProvider($connection, new BcryptHasher(), 'users');
+$access = new AccessTokens(new AccessConfig($reader), $clock);
+$repository = new DatabaseRefreshSessionRepository($database->getDatabaseManager());
+$sessions = new RefreshSessions($repository, new RefreshConfig($reader), $clock, $access);
+$users = new TestAuthenticatableProvider($connection, new BcryptHasher());
 
 try {
-    echo $sessions->rotate(stream_get_contents(STDIN), $users)->refreshToken;
+    echo $sessions->rotate(stream_get_contents(STDIN), $users)->refreshToken->value;
 } catch (InvalidRefreshToken) {
     echo 'rejected';
 }

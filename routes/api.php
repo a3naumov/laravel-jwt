@@ -2,34 +2,32 @@
 
 declare(strict_types=1);
 
-use A3Naumov\JwtAuth\Laravel\Http\LoginController;
-use A3Naumov\JwtAuth\Laravel\Http\LogoutController;
-use A3Naumov\JwtAuth\Laravel\Http\RefreshController;
-use A3Naumov\JwtAuth\Laravel\Http\RequireTrustedOrigin;
-use Illuminate\Support\Facades\Config;
+use A3Naumov\JwtAuth\Laravel\Config\RefreshConfig;
+use A3Naumov\JwtAuth\Laravel\Config\RoutesConfig;
+use A3Naumov\JwtAuth\Laravel\Http\Controller\LoginController;
+use A3Naumov\JwtAuth\Laravel\Http\Controller\LogoutController;
+use A3Naumov\JwtAuth\Laravel\Http\Controller\RefreshController;
+use A3Naumov\JwtAuth\Laravel\Http\Middleware\RequireTrustedOrigin;
 use Illuminate\Support\Facades\Route;
 
 $routes = [
-    'login' => [LoginController::class, 10],
+    'login' => LoginController::class,
 ];
-if (config('jwt-auth.refresh.enabled')) {
-    $routes['refresh'] = [RefreshController::class, 60];
-    $routes['logout'] = [LogoutController::class, 60];
+
+if (app(RefreshConfig::class)->enabled()) {
+    $routes['refresh'] = RefreshController::class;
+    $routes['logout'] = LogoutController::class;
 }
 
-foreach ($routes as $name => [$controller, $limit]) {
-    $key = 'jwt-auth.routes.'.$name;
-    if (!Config::get($key.'.enabled')) {
+$routesConfig = app(RoutesConfig::class);
+
+foreach ($routes as $name => $controller) {
+    if (!$routesConfig->enabled($name)) {
         continue;
     }
 
-    $middleware = Config::get($key.'.middleware') ?? ['api', "throttle:$limit,1,jwt-auth.$name:"];
-    if (!is_string($middleware) && !is_array($middleware)) {
-        throw new InvalidArgumentException('JWT route middleware must be an array or string.');
-    }
-
-    Route::post(Config::string($key.'.path'), $controller)
-        ->name(Config::string($key.'.name'))
+    Route::post($routesConfig->path($name), $controller)
+        ->name($routesConfig->name($name))
         ->middleware(RequireTrustedOrigin::class)
-        ->middleware($middleware);
+        ->middleware($routesConfig->middleware($name));
 }

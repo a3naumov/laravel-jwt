@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Support;
 
+use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\JwtAuthServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -26,8 +28,7 @@ abstract class HttpTestCase extends TestCase
         $app['config']->set([
             'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
             'app.url' => 'https://api.example.test',
-            'auth.guards.jwt' => ['driver' => 'jwt', 'provider' => 'test-users'],
-            'auth.providers.test-users' => ['driver' => 'eloquent', 'model' => TestUser::class],
+            'auth.guards.jwt' => ['driver' => 'jwt'],
             'jwt-auth.access.secret' => base64_encode(str_repeat('a', 32)),
             'database.default' => 'testing',
             'database.connections.testing' => [
@@ -41,6 +42,7 @@ abstract class HttpTestCase extends TestCase
 
         $this->clock = new TestClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $app->instance(ClockInterface::class, $this->clock);
+        $app->bind(AuthenticatableProvider::class, TestAuthenticatableProvider::class);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -58,12 +60,15 @@ abstract class HttpTestCase extends TestCase
             ->middleware('auth:jwt');
     }
 
-    protected function user(): TestUser
+    protected function user(): TestCustomer
     {
-        return TestUser::query()->create([
-            'id' => '6ad1a6d3-6804-4fb3-b6bc-1102ffcca153',
-            'email' => 'user@example.test',
+        $customer = new TestCustomer('6ad1a6d3-6804-4fb3-b6bc-1102ffcca153', 'user@example.test');
+        DB::table('users')->insert([
+            'id' => $customer->id,
+            'email' => $customer->email,
             'password' => Hash::make('test-password'),
         ]);
+
+        return $customer;
     }
 }
