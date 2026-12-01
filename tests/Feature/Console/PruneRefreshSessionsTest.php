@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Console;
 
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
-use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
+use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionPruner;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\RefreshTestCase;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Exceptions;

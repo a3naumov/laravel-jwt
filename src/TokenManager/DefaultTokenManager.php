@@ -12,7 +12,7 @@ use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshDisabled;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
-use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessions;
+use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionManager;
 use A3Naumov\JwtAuth\Laravel\Token\IssuedTokens;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Contracts\Auth\Factory;
@@ -21,7 +21,7 @@ final readonly class DefaultTokenManager implements TokenManager
 {
     public function __construct(
         private AccessTokens $accessTokens,
-        private RefreshSessions $refreshSessions,
+        private RefreshSessionManager $refreshSessionManager,
         private Factory $auth,
         private GuardConfig $guardConfig,
         private RefreshConfig $refreshConfig,
@@ -42,7 +42,7 @@ final readonly class DefaultTokenManager implements TokenManager
         }
 
         return $this->refreshConfig->enabled()
-            ? $this->refreshSessions->start($identifier)
+            ? $this->refreshSessionManager->start($identifier)
             : new IssuedTokens($this->accessTokens->issue($identifier));
     }
 
@@ -51,13 +51,13 @@ final readonly class DefaultTokenManager implements TokenManager
         $this->ensureRefreshEnabled();
         $guard = JwtGuard::configured($this->auth, $this->guardConfig);
 
-        return $this->refreshSessions->rotate($token, $guard->getProvider());
+        return $this->refreshSessionManager->rotate($token, $guard->getProvider());
     }
 
     public function revoke(#[\SensitiveParameter] ?string $token): void
     {
         $this->ensureRefreshEnabled();
-        $this->refreshSessions->revoke($token);
+        $this->refreshSessionManager->revoke($token);
     }
 
     /**

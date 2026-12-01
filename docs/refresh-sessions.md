@@ -23,3 +23,7 @@ Each login creates its own refresh session. The database stores refresh token ha
 If pruning fails, `jwt-auth:prune` reports the exception through Laravel, prints an error message and exits with status 1.
 
 Set `refresh.ttl` in seconds to control the session lifetime. The default is 14 days from login. With `refresh.sliding` enabled, a successful refresh extends expiration up to `refresh.max_ttl` from the original login. The default maximum is 30 days.
+
+## Custom session services
+
+Bind `A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionManager` in your application service provider to customize how sessions are opened, rotated, and revoked. For custom cleanup, bind `A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionPruner`, which is used by `jwt-auth:prune`.

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Medium;
 
 #[Medium]
-final class RefreshSessionsTest extends RefreshTestCase
+final class RefreshSessionManagerTest extends RefreshTestCase
 {
     public function testJsonRefreshRotatesTheTokenAndRepeatUseRevokesItsSession(): void
     {

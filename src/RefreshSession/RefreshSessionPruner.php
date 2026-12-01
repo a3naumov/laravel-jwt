@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\RefreshSessionPruner;
+namespace A3Naumov\JwtAuth\Laravel\RefreshSession;
 
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 

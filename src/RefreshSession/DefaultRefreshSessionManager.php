@@ -18,7 +18,7 @@ use A3Naumov\JwtAuth\Laravel\Token\RefreshToken;
 use Illuminate\Support\Str;
 use Psr\Clock\ClockInterface;
 
-final readonly class RefreshSessions
+final readonly class DefaultRefreshSessionManager implements RefreshSessionManager
 {
     public function __construct(
         private TransactionalRefreshSessionRepository $repository,
@@ -28,13 +28,6 @@ final readonly class RefreshSessions
     ) {
     }
 
-    /**
-     * @param non-empty-string $subject
-     *
-     * @throws InvalidConfiguration
-     * @throws RefreshSessionOperationFailed
-     * @throws TokenIssuanceFailed
-     */
     public function start(string $subject): IssuedTokens
     {
         return $this->repository->transaction(function (RefreshSessionTransaction $transaction) use ($subject): IssuedTokens {
@@ -47,12 +40,6 @@ final readonly class RefreshSessions
         });
     }
 
-    /**
-     * @throws InvalidConfiguration
-     * @throws InvalidRefreshToken
-     * @throws RefreshSessionOperationFailed
-     * @throws TokenIssuanceFailed
-     */
     public function rotate(#[\SensitiveParameter] string $token, AuthenticatableProvider $users): IssuedTokens
     {
         $digest = $this->digest($token) ?? throw new InvalidRefreshToken();
@@ -98,9 +85,6 @@ final readonly class RefreshSessions
         return $issued ?? throw new InvalidRefreshToken();
     }
 
-    /**
-     * @throws RefreshSessionOperationFailed
-     */
     public function revoke(#[\SensitiveParameter] ?string $token): void
     {
         $digest = $this->digest($token);

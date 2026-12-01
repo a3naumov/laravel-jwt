@@ -8,7 +8,7 @@ use A3Naumov\JwtAuth\Laravel\Config\AccessConfig;
 use A3Naumov\JwtAuth\Laravel\Config\ConfigReader;
 use A3Naumov\JwtAuth\Laravel\Config\RefreshConfig;
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\InvalidRefreshToken;
-use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessions;
+use A3Naumov\JwtAuth\Laravel\RefreshSession\DefaultRefreshSessionManager;
 use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestAuthenticatableProvider;
 use Illuminate\Config\Repository;
@@ -49,11 +49,11 @@ $reader = new ConfigReader(new Repository([
 $clock = new SystemClock();
 $access = new AccessTokens(new AccessConfig($reader), $clock);
 $repository = new DatabaseRefreshSessionRepository($database->getDatabaseManager());
-$sessions = new RefreshSessions($repository, new RefreshConfig($reader), $clock, $access);
+$manager = new DefaultRefreshSessionManager($repository, new RefreshConfig($reader), $clock, $access);
 $users = new TestAuthenticatableProvider($connection, new BcryptHasher());
 
 try {
-    echo $sessions->rotate(stream_get_contents(STDIN), $users)->refreshToken->value;
+    echo $manager->rotate(stream_get_contents(STDIN), $users)->refreshToken->value;
 }
 catch (InvalidRefreshToken) {
     echo 'rejected';

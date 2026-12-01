@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Console\Command;
 
-use A3Naumov\JwtAuth\Laravel\RefreshSessionPruner\RefreshSessionPruner;
+use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionPruner;
 use Illuminate\Console\Command;
 
 final class PruneRefreshSessions extends Command
