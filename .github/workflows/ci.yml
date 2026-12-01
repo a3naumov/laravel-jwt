@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: PHP CS Fixer
+            command: composer cs:check
+            coverage: none
+          - check: PHPStan
+            command: composer analyse -- --no-progress
+            coverage: none
+          - check: PHPUnit
+            command: XDEBUG_MODE=coverage composer test -- --coverage-text --fail-on-risky
+            coverage: xdebug
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: dom, mbstring, openssl, pdo_sqlite, sodium, xml, xmlwriter
+          tools: composer:v2
+          coverage: ${{ matrix.coverage }}
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run ${{ matrix.check }}
+        run: ${{ matrix.command }}
