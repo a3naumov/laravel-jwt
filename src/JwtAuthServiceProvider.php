@@ -4,13 +4,28 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
+use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
+use A3Naumov\JwtAuth\Laravel\Internal\JwtGuard;
+use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
+use Psr\Clock\ClockInterface;
 
 final class JwtAuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
+
+        $this->app->singletonIf(ClockInterface::class, SystemClock::class);
+        $this->app->singleton(AccessTokens::class, static function (Application $app): AccessTokens {
+            $settings = $app['config']->get('jwt-auth.access');
+            $settings['issuer'] ??= $app['config']->get('app.url');
+            $settings['audience'] ??= $app['config']->get('app.url');
+
+            return AccessTokens::fromConfig($settings, $app->make(ClockInterface::class));
+        });
     }
 
     public function boot(): void
@@ -18,5 +33,21 @@ final class JwtAuthServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../config/jwt-auth.php' => $this->app->configPath('jwt-auth.php'),
         ], 'jwt-auth-config');
+
+        $this->app['auth']->extend('jwt', static function (Application $app, string $name, array $config): JwtGuard {
+            if ($name !== $app['config']->get('jwt-auth.guard') || !is_string($config['provider'] ?? null)) {
+                throw new InvalidArgumentException('Set jwt-auth.guard to the JWT guard name and configure its user provider.');
+            }
+
+            $provider = $app['auth']->createUserProvider($config['provider']);
+            if ($provider === null) {
+                throw new InvalidArgumentException('The JWT guard requires a configured Laravel user provider.');
+            }
+
+            $guard = new JwtGuard($app['request'], $provider, $app->make(AccessTokens::class));
+            $app->refresh('request', $guard, 'setRequest');
+
+            return $guard;
+        });
     }
 }
