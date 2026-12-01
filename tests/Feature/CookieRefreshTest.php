@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
+use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\RefreshTestCase;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
+use Illuminate\Support\Facades\Exceptions;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class CookieRefreshTest extends RefreshTestCase
 {
@@ -77,5 +80,22 @@ final class CookieRefreshTest extends RefreshTestCase
         $this->postJson('/api/auth/refresh', headers: ['Origin' => 'https://client.example.test:8443'])
             ->assertOk()
             ->assertPlainCookie('jwt_refresh');
+    }
+
+    #[TestWith(['jwt-auth.refresh.transport', 'invalid'], 'invalid transport')]
+    #[TestWith(['jwt-auth.refresh.cookie.domain', 'bad;example.test'], 'invalid cookie domain')]
+    public function testRefreshCookieConfigurationFailuresReturnAJsonServerError(string $key, string $value): void
+    {
+        config()->set($key, $value);
+        $user = $this->user();
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'test-password'], [
+            'Origin' => 'https://api.example.test',
+        ])->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error'])
+            ->assertCookieMissing('jwt_refresh');
+
+        Exceptions::assertReported(InvalidConfiguration::class);
     }
 }

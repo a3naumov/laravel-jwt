@@ -175,6 +175,56 @@ final class RefreshTest extends RefreshTestCase
         self::assertNotNull(DB::table('jwt_refresh_sessions')->value('revoked_at'));
     }
 
+    public function testUnknownAndMalformedRefreshTokensLeaveActiveSessionsUsable(): void
+    {
+        $issued = app(TokenManager::class)->issue($this->user());
+
+        foreach (['invalid', str_repeat('0', 64)] as $unknown) {
+            $body = ['refresh_token' => $unknown];
+            $this->postJson('/api/auth/refresh', $body)->assertUnauthorized();
+            $this->postJson('/api/auth/logout', $body)->assertNoContent();
+        }
+
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])->assertOk();
+    }
+
+    public function testReducingTheSlidingLifetimeCanRevokeAnExistingSession(): void
+    {
+        config()->set([
+            'jwt-auth.refresh.sliding' => true,
+            'jwt-auth.refresh.ttl' => 120,
+            'jwt-auth.refresh.max_ttl' => 180,
+        ]);
+        $issued = app(TokenManager::class)->issue($this->user());
+        $this->clock->current = $this->clock->current->modify('+70 seconds');
+        config()->set([
+            'jwt-auth.refresh.ttl' => 60,
+            'jwt-auth.refresh.max_ttl' => 60,
+        ]);
+
+        $this->postJson('/api/auth/refresh', ['refresh_token' => $issued->refreshToken->value])->assertUnauthorized();
+        $this->assertDatabaseHas('jwt_refresh_sessions', [
+            'expires_at' => $issued->refreshToken->expiresAt->getTimestamp(),
+            'revoked_at' => $this->clock->current->getTimestamp(),
+        ]);
+        $this->assertDatabaseHas('jwt_refresh_tokens', [
+            'digest' => hash('sha256', $issued->refreshToken->value),
+            'consumed_at' => null,
+        ]);
+    }
+
+    public function testPruneReportsDatabaseFailure(): void
+    {
+        Schema::drop('jwt_refresh_sessions');
+        Exceptions::fake();
+
+        $this->artisan('jwt-auth:prune')
+            ->expectsOutput('Could not prune expired JWT refresh sessions.')
+            ->assertFailed();
+
+        Exceptions::assertReported(static fn (RefreshSessionOperationFailed $reported): bool => $reported->getPrevious() instanceof QueryException);
+    }
+
     public function testJsonRefreshIgnoresCookies(): void
     {
         $issued = app(TokenManager::class)->issue($this->user());

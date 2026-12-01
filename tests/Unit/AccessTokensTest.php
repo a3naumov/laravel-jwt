@@ -11,7 +11,11 @@ use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestClock;
 use Illuminate\Config\Repository;
+use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Encoding\CannotEncodeContent;
+use Lcobucci\JWT\Signer\Hmac\Sha256;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class AccessTokensTest extends TestCase
@@ -41,6 +45,7 @@ final class AccessTokensTest extends TestCase
             $different = new AccessTokens($this->accessConfig([$key => $value]), $clock);
             self::assertNull($different->subject($issued->value));
         }
+        self::assertNull($tokens->subject(''));
         self::assertNull($tokens->subject('bad.token.value'));
         $clock->current = $clock->current->modify('-1 second');
         self::assertNull($tokens->subject($issued->value));
@@ -91,6 +96,78 @@ final class AccessTokensTest extends TestCase
         finally {
             unlink($privatePath);
             unlink($publicPath);
+        }
+    }
+
+    #[TestWith(['jwt-auth-access+jwt', 'customer', 'customer'], 'valid access token')]
+    #[TestWith(['JWT', 'customer', null], 'non-access token type')]
+    #[TestWith(['jwt-auth-access+jwt', '', null], 'empty subject')]
+    public function testTokenMustHaveTheAccessTypeAndANonemptySubject(string $type, string $subject, ?string $expectedSubject): void
+    {
+        $now = new \DateTimeImmutable('2026-12-01T12:00:00Z');
+        $clock = new TestClock($now);
+        $key = InMemory::base64Encoded(self::SETTINGS['secret']);
+        $jwt = Configuration::forSymmetricSigner(new Sha256(), $key);
+        $encoded = $jwt->builder()
+            ->withHeader('typ', $type)
+            ->issuedBy(self::SETTINGS['issuer'])
+            ->permittedFor(self::SETTINGS['audience'])
+            ->relatedTo($subject)
+            ->issuedAt($now)
+            ->canOnlyBeUsedAfter($now)
+            ->expiresAt($now->modify('+1 minute'))
+            ->getToken($jwt->signer(), $key)
+            ->toString();
+
+        self::assertSame($expectedSubject, new AccessTokens($this->accessConfig(), $clock)->subject($encoded));
+    }
+
+    #[TestWith(['missing'], 'unreadable path')]
+    #[TestWith(['empty'], 'unusable PEM')]
+    #[TestWith(['mismatched'], 'different RSA key')]
+    public function testRsaRejectsInvalidPublicKeys(string $keyType): void
+    {
+        $privatePath = tempnam(sys_get_temp_dir(), 'jwt-private-');
+        $publicPath = tempnam(sys_get_temp_dir(), 'jwt-public-');
+        self::assertIsString($privatePath);
+        self::assertIsString($publicPath);
+
+        try {
+            $options = ['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048];
+            $privateKey = openssl_pkey_new($options);
+            self::assertTrue(openssl_pkey_export_to_file($privateKey, $privatePath));
+
+            $expectedMessage = match ($keyType) {
+                'missing' => 'must point to a readable PEM file.',
+                'empty' => 'Could not load the JWT signing and verification keys.',
+                'mismatched' => 'require a matching RSA key pair',
+            };
+
+            if ('missing' === $keyType) {
+                unlink($publicPath);
+            }
+
+            if ('mismatched' === $keyType) {
+                $publicKey = openssl_pkey_new($options);
+                file_put_contents($publicPath, openssl_pkey_get_details($publicKey)['key']);
+            }
+
+            $tokens = new AccessTokens($this->accessConfig([
+                'algorithm' => 'RS256',
+                'private_key' => $privatePath,
+                'public_key' => $publicPath,
+            ]), new TestClock(new \DateTimeImmutable()));
+
+            $this->expectException(InvalidConfiguration::class);
+            $this->expectExceptionMessage($expectedMessage);
+            $tokens->issue('customer');
+        }
+        finally {
+            unlink($privatePath);
+
+            if (is_file($publicPath)) {
+                unlink($publicPath);
+            }
         }
     }
 

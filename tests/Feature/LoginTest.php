@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature;
 
+use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +90,27 @@ final class LoginTest extends HttpTestCase
 
         config()->set('jwt-auth.access.secret', $secret);
         $this->postJson('/api/auth/login', $credentials)->assertOk();
+    }
+
+    public function testLoginMapsCredentialsAndReportsProviderFailures(): void
+    {
+        config()->set([
+            'jwt-auth.credentials.identifier_field' => 'login',
+            'jwt-auth.credentials.identifier_key' => 'username',
+            'jwt-auth.credentials.password_field' => 'secret',
+        ]);
+        $failure = new \RuntimeException('Credential storage unavailable.');
+        $provider = $this->createMock(AuthenticatableProvider::class);
+        $provider->expects(self::once())->method('verifyCredentials')
+            ->with(['username' => 'customer', 'password' => ' password with spaces '], true)
+            ->willThrowException($failure);
+        $this->app->instance(AuthenticatableProvider::class, $provider);
+        Exceptions::fake();
+
+        $this->postJson('/api/auth/login', ['login' => 'customer', 'secret' => ' password with spaces '])
+            ->assertInternalServerError()
+            ->assertExactJson(['message' => 'Server Error']);
+        Exceptions::assertReported(static fn (UserProviderFailed $reported): bool => $reported->getPrevious() === $failure);
     }
 
     #[DefineEnvironment('configureLogin')]
