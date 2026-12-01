@@ -1,18 +1,76 @@
 # Custom login and DDD integration
 
-After your use case verifies credentials, pass its Laravel `Authenticatable` adapter to the package at your HTTP boundary. This example assumes `$authenticatedUser` is that adapter.
+## User entity and provider
+
+Implement the package's `Authenticatable` interface on your domain entity. Use a stable, nonempty string or integer identifier. The package stores its string representation in the JWT subject and in refresh sessions.
 
 ```php
-use A3Naumov\JwtAuth\Laravel\Http\TokenResponseFactory;
-use A3Naumov\JwtAuth\Laravel\TokenManager;
+use A3Naumov\JwtAuth\Laravel\Authenticatable;
 
-return app(TokenResponseFactory::class)->make(
-    app(TokenManager::class)->issue($authenticatedUser),
-);
+final readonly class Customer implements Authenticatable
+{
+    public function __construct(private string $id)
+    {
+    }
+
+    public function jwtIdentifier(): string
+    {
+        return $this->id;
+    }
+}
 ```
 
-Your domain can keep its own user entity and identifier type. Adapt the user to `Authenticatable` and implement or configure a Laravel `UserProvider` in your integration layer. The adapter's `getAuthIdentifier()` supplies a string or integer for the JWT subject. The provider retrieves the current user by that same identifier for protected requests and refresh. A DDD current-user port can read the Laravel guard and translate the ID back into a domain value object.
+Implement `AuthenticatableProvider` in your integration layer.
+
+- `findByIdentifier(string $identifier): ?Authenticatable` loads the matching entity by its canonical string identifier. Return `null` if the user no longer exists.
+- `verifyCredentials(array $credentials, bool $rehashPassword = false): ?Authenticatable` verifies the password and returns the authenticated entity or `null` for invalid credentials. The built-in login passes the configured `credentials.identifier_key` and the `password` key. It sets `$rehashPassword` to `true` so the provider can upgrade the stored hash when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+
+Register your provider in the application's service provider.
+
+```php
+use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use App\Auth\CustomerAuthenticatableProvider;
+
+// In AppServiceProvider::register()
+$this->app->bind(AuthenticatableProvider::class, CustomerAuthenticatableProvider::class);
+```
+
+Configure the JWT guard as `'jwt' => ['driver' => 'jwt']` in `config/auth.php`. When migrating from a Laravel user provider, remove the JWT guard's `provider` entry and bind your `AuthenticatableProvider`. Your provider can use Eloquent or a domain repository to load users.
+
+## Issue tokens from a custom login
+
+After your use case verifies credentials, pass the authenticated `Customer` to the token manager.
+
+```php
+use A3Naumov\JwtAuth\Laravel\Http\Response\TokenResponseFactory;
+use A3Naumov\JwtAuth\Laravel\TokenManager;
+
+$issued = app(TokenManager::class)->issue($customer);
+
+return app(TokenResponseFactory::class)->make($issued);
+```
+
+Both `issue()` and `refresh()` return a `Token\IssuedTokens` DTO. Its `accessToken` property holds a `Token\AccessToken` DTO. Its `refreshToken` property holds a `Token\RefreshToken` DTO or `null` when issuing tokens with refresh disabled. Each token exposes `value`, `expiresAt` and `ttl` in seconds.
+
+The package binds the `TokenManager` interface to `A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager` by default. To supply your own implementation, bind it to the interface in your application's service provider.
+
+## Read the authenticated customer
+
+On routes protected by `auth:jwt`, Laravel exposes a `LaravelJwtUserAdapter` through `$request->user()`. Use `JwtGuard::jwtUser()` to read the entity returned by your provider. The adapter also exposes the same entity through `jwtUser()`.
+
+```php
+use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
+
+$guard = auth()->guard('jwt');
+$customer = $guard instanceof JwtGuard ? $guard->jwtUser() : null;
+```
 
 ## Custom refresh and logout routes
 
-You can register the package's `RefreshController` and `LogoutController` on your own routes. If you implement those controllers, use `TokenManager::refresh()` and `TokenManager::revoke()` with the configured credential from `RefreshTokenTransport::read()`. Map `InvalidRefreshToken` to HTTP 401 and use `RefreshTokenTransport::clear()` to expire the cookie. Apply `A3Naumov\JwtAuth\Laravel\Http\RequireTrustedOrigin` to custom login, refresh and logout routes that use the [cookie transport](refresh-cookies.md).
+You can register `RefreshController` and `LogoutController` from `A3Naumov\JwtAuth\Laravel\Http\Controller` on your own routes. If you implement those controllers, use `TokenManager::refresh()` and `TokenManager::revoke()` with the configured credential from `RefreshTokenTransport::read()`. Map `A3Naumov\JwtAuth\Laravel\Exception\Refresh\InvalidRefreshToken` to HTTP 401 and use `RefreshTokenTransport::clear()` to expire the cookie. The transport class is in `A3Naumov\JwtAuth\Laravel\Http\Transport`.
+
+Apply `A3Naumov\JwtAuth\Laravel\Http\Middleware\RequireTrustedOrigin` to custom login, refresh and logout routes that use the [cookie transport](refresh-cookies.md).
+
+## Exceptions
+
+Catch `A3Naumov\JwtAuth\Laravel\Exception\JwtAuthException` to handle any package exception at your integration boundary. Specific exception types are grouped under `Exception\Config`, `Exception\Auth`, `Exception\Token`, `Exception\Refresh` and `Exception\Http`. Wrapped failures retain their original cause in `getPrevious()`.

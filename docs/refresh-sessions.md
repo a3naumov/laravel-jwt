@@ -20,4 +20,6 @@ JSON is the default refresh transport. Login and refresh responses include `refr
 
 Each login creates its own refresh session. The database stores refresh token hashes and retains the rotation history until the session expires. Reusing a rotated token revokes its session, so clients should serialize refresh requests and save the latest token. Issued access JWTs remain usable until they expire after logout. Schedule `jwt-auth:prune` to remove expired sessions and their token history.
 
+If pruning fails, `jwt-auth:prune` reports the exception through Laravel, prints an error message and exits with status 1.
+
 Set `refresh.ttl` in seconds to control the session lifetime. The default is 14 days from login. With `refresh.sliding` enabled, a successful refresh extends expiration up to `refresh.max_ttl` from the original login. The default maximum is 30 days.

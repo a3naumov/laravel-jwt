@@ -13,3 +13,5 @@ Each packaged route has independent `enabled`, `path`, `name` and `middleware` s
 | `routes.logout` | `/api/auth/logout` | `jwt-auth.logout` | 60 requests per minute |
 
 All routes are disabled by default. The refresh and logout routes also require enabled [refresh sessions](refresh-sessions.md). Rebuild Laravel's config and route caches after changing these settings.
+
+Invalid login payloads return HTTP 422. Incorrect credentials and invalid refresh tokens return HTTP 401. If a configured route fails while processing a request, the package reports the exception through Laravel and returns HTTP 500 with the JSON message `Server Error`.
