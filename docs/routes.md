@@ -1,0 +1,15 @@
+# Login and route configuration
+
+Enable `routes.login.enabled` in `config/jwt-auth.php` to accept `POST /api/auth/login` with a JSON body containing `email` and `password`. A successful response includes `access_token`, `token_type` and `expires_in`.
+
+The `credentials` settings map input field names to the identifier key your provider expects. Set `credentials.identifier_field` and `credentials.password_field` to change the JSON input names. Set `credentials.identifier_key` to the lookup key passed to the provider. The `response` settings rename the JSON output fields.
+
+Each packaged route has independent `enabled`, `path`, `name` and `middleware` settings. The method is POST. A null middleware setting uses the `api` group and a separate rate limit per endpoint. Supply a middleware list to use your own stack.
+
+| Route setting | Default path | Default name | Default limit |
+| --- | --- | --- | --- |
+| `routes.login` | `/api/auth/login` | `jwt-auth.login` | 10 requests per minute |
+| `routes.refresh` | `/api/auth/refresh` | `jwt-auth.refresh` | 60 requests per minute |
+| `routes.logout` | `/api/auth/logout` | `jwt-auth.logout` | 60 requests per minute |
+
+All routes are disabled by default. The refresh and logout routes also require enabled [refresh sessions](refresh-sessions.md). Rebuild Laravel's config and route caches after changing these settings.

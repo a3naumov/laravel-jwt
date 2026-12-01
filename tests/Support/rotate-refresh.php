@@ -6,7 +6,6 @@ use A3Naumov\JwtAuth\Laravel\Exception\InvalidRefreshToken;
 use A3Naumov\JwtAuth\Laravel\Internal\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Internal\RefreshSessions;
 use A3Naumov\JwtAuth\Laravel\Internal\SystemClock;
-use A3Naumov\JwtAuth\Laravel\Tests\Support\Postgres;
 use Illuminate\Auth\DatabaseUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Database\Capsule\Manager;
@@ -15,7 +14,21 @@ use Illuminate\Hashing\BcryptHasher;
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
 $database = new Manager();
-$database->addConnection(Postgres::connection($argv[1], $argv[1].'-rotate'));
+$database->addConnection([
+    'driver' => 'sqlite',
+    'database' => $argv[1],
+    'foreign_key_constraints' => true,
+    'busy_timeout' => 10_000,
+]);
+$connection = $database->getConnection();
+$rotationStarted = false;
+$connection->beforeExecuting(static function () use (&$rotationStarted): void {
+    if (!$rotationStarted) {
+        $rotationStarted = true;
+        fwrite(STDERR, "rotating\n");
+    }
+});
+
 $config = new Repository(['jwt-auth' => ['refresh' => ['sliding' => false]]]);
 $clock = new SystemClock();
 $access = AccessTokens::fromConfig([
@@ -27,7 +40,7 @@ $access = AccessTokens::fromConfig([
     'leeway' => 0,
 ], $clock);
 $sessions = new RefreshSessions($database->getDatabaseManager(), $config, $clock, $access);
-$users = new DatabaseUserProvider($database->getConnection(), new BcryptHasher(), 'users');
+$users = new DatabaseUserProvider($connection, new BcryptHasher(), 'users');
 
 try {
     echo $sessions->rotate(stream_get_contents(STDIN), $users)->refreshToken;
