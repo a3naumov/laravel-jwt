@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\TokenManager;
+namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Token;
 
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshDisabled;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Medium;
 use PHPUnit\Framework\Attributes\TestWith;
 
 #[Medium]
-final class DefaultTokenManagerTest extends HttpTestCase
+final class AuthTokenManagerTest extends HttpTestCase
 {
     public function testTokenIssuanceRejectsAnEmptyUserIdentifier(): void
     {

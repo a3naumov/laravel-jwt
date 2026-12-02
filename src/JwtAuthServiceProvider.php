@@ -12,7 +12,7 @@ use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\Routing\JwtRouteRegistrar;
 use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenConfiguration;
 use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenVerifier;
-use A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager;
+use A3Naumov\JwtAuth\Laravel\Token\AuthTokenManager;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Foundation\CachesRoutes;
@@ -35,7 +35,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
         }
 
         $this->app->singletonIf(ClockInterface::class, SystemClock::class);
-        $this->app->bindIf(TokenManager::class, DefaultTokenManager::class);
+        $this->app->bindIf(TokenManager::class, AuthTokenManager::class);
         $this->app->singleton(AccessTokenConfiguration::class);
     }
 

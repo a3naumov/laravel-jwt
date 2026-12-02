@@ -52,7 +52,7 @@ return app(TokenResponseFactory::class)->make($issued);
 
 Both `issue()` and `refresh()` return a `Token\IssuedTokens` DTO. Its `accessToken` property holds a `Token\AccessToken` DTO. Its `refreshToken` property holds a `Token\RefreshToken` DTO or `null` when issuing tokens with refresh disabled. Each token exposes `value`, `expiresAt` and `ttl` in seconds.
 
-The package binds the `TokenManager` interface to `A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager` by default. To supply your own implementation, bind it to the interface in your application's service provider.
+The package binds the `TokenManager` interface to `A3Naumov\JwtAuth\Laravel\Token\AuthTokenManager`. To supply your own implementation, bind it to the interface in your application's service provider.
 
 ## Read the authenticated customer
 

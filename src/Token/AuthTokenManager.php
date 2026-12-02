@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace A3Naumov\JwtAuth\Laravel\TokenManager;
+namespace A3Naumov\JwtAuth\Laravel\Token;
 
 use A3Naumov\JwtAuth\Laravel\Authenticatable;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
@@ -13,11 +13,10 @@ use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\RefreshSession\RefreshSessionManager;
 use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenIssuer;
-use A3Naumov\JwtAuth\Laravel\Token\IssuedTokens;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Contracts\Auth\Factory;
 
-final readonly class DefaultTokenManager implements TokenManager
+final readonly class AuthTokenManager implements TokenManager
 {
     public function __construct(
         private AccessTokenIssuer $accessTokenIssuer,
