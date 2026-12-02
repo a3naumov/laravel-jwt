@@ -4,7 +4,24 @@
 
 Implement the package's `Authenticatable` interface on your domain entity. Use a stable, nonempty string or integer identifier. The package stores its string representation in the JWT subject and in refresh sessions.
 
+Implement `AuthenticatableProvider` in your integration layer.
+
+- `findByIdentifier(string $identifier): ?Authenticatable` loads the matching entity by its canonical string identifier. Return `null` if the user no longer exists.
+- `verifyCredentials(array $credentials, bool $rehashPassword = false): ?Authenticatable` verifies the password and returns the authenticated entity or `null` for invalid credentials. The built-in login passes the configured `credentials.identifier_key` and the `password` key. It sets `$rehashPassword` to `true` so the provider can upgrade the stored hash when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+
+### Example provider
+
+This example uses the standard Laravel `users` table and the default `email` and `password` credential keys. You can adapt the queries to your domain repository.
+
+Create `app/Auth/Customer.php`.
+
 ```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
 use A3Naumov\JwtAuth\Laravel\Authenticatable;
 
 final readonly class Customer implements Authenticatable
@@ -20,10 +37,69 @@ final readonly class Customer implements Authenticatable
 }
 ```
 
-Implement `AuthenticatableProvider` in your integration layer.
+Create `app/Auth/CustomerAuthenticatableProvider.php`.
 
-- `findByIdentifier(string $identifier): ?Authenticatable` loads the matching entity by its canonical string identifier. Return `null` if the user no longer exists.
-- `verifyCredentials(array $credentials, bool $rehashPassword = false): ?Authenticatable` verifies the password and returns the authenticated entity or `null` for invalid credentials. The built-in login passes the configured `credentials.identifier_key` and the `password` key. It sets `$rehashPassword` to `true` so the provider can upgrade the stored hash when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
+use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Database\Connection;
+
+final readonly class CustomerAuthenticatableProvider implements AuthenticatableProvider
+{
+    public function __construct(
+        private Connection $database,
+        private Hasher $hasher,
+    ) {
+    }
+
+    public function findByIdentifier(string $identifier): ?Customer
+    {
+        try {
+            $user = $this->database->table('users')->where('id', $identifier)->first();
+
+            return null === $user ? null : new Customer((string) $user->id);
+        } catch (\Throwable $exception) {
+            throw new UserProviderFailed('Could not load the customer.', previous: $exception);
+        }
+    }
+
+    public function verifyCredentials(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Customer
+    {
+        $email = $credentials['email'] ?? null;
+        $password = $credentials['password'] ?? null;
+
+        if (!is_string($email) || !is_string($password)) {
+            return null;
+        }
+
+        try {
+            $user = $this->database->table('users')->where('email', $email)->first();
+
+            if (null === $user || !$this->hasher->check($password, $user->password)) {
+                return null;
+            }
+
+            if ($rehashPassword && $this->hasher->needsRehash($user->password)) {
+                $this->database->table('users')
+                    ->where('id', $user->id)
+                    ->where('password', $user->password)
+                    ->update(['password' => $this->hasher->make($password)]);
+            }
+
+            return new Customer((string) $user->id);
+        } catch (\Throwable $exception) {
+            throw new UserProviderFailed('Could not verify customer credentials.', previous: $exception);
+        }
+    }
+}
+```
 
 Register your provider in the application's service provider.
 

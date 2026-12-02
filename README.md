@@ -1,6 +1,10 @@
 # Laravel JWT authentication
 
-Bearer JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly cookie support, and custom user providers.
+JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly cookies, and support for your own domain entities and user repositories.
+
+[![CI](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fa3naumov%2Flaravel-jwt%2Fcoverage-badge%2Fcoverage.json)](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml?query=branch%3Amain)
+[![PHPStan level 10](https://img.shields.io/badge/PHPStan-level%2010-776fb3)](phpstan.neon.dist)
 
 ## Requirements
 
@@ -11,39 +15,28 @@ Bearer JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly 
 
 ## Quick start
 
-1. Install the package, publish its configuration and generate a signing secret.
+This example uses HS256 and an existing account in Laravel's `users` table.
+
+1. **Install the package and configure signing.** Run these commands from your Laravel app.
 
    ```bash
-   composer require a3naumov/laravel-jwt
+   composer config repositories.laravel-jwt vcs https://github.com/a3naumov/laravel-jwt.git
+   composer require a3naumov/laravel-jwt:dev-main
    php artisan vendor:publish --tag=jwt-auth-config
    php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
    ```
 
-2. Set `JWT_AUTH_SECRET` to the generated value. Add the JWT guard to `guards` in `config/auth.php`.
+   Set `JWT_AUTH_SECRET` in your app's `.env` to the generated value.
+
+2. **Register the guard and user provider.** Add the JWT guard to `guards` in `config/auth.php`.
 
    ```php
    'jwt' => ['driver' => 'jwt'],
    ```
 
-3. Implement `Authenticatable` on your user entity.
+   Add the example `Customer` and `CustomerAuthenticatableProvider` classes to `app/Auth`. [Complete provider example](docs/custom-integration.md#example-provider)
 
-   ```php
-   use A3Naumov\JwtAuth\Laravel\Authenticatable;
-
-   final readonly class Customer implements Authenticatable
-   {
-       public function __construct(private string $id)
-       {
-       }
-
-       public function jwtIdentifier(): string
-       {
-           return $this->id;
-       }
-   }
-   ```
-
-   Bind your `CustomerAuthenticatableProvider` implementation in `AppServiceProvider::register()`. See the [integration guide](docs/custom-integration.md).
+   Bind the provider in `AppServiceProvider::register()`.
 
    ```php
    use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
@@ -53,7 +46,7 @@ Bearer JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly 
    $this->app->bind(AuthenticatableProvider::class, CustomerAuthenticatableProvider::class);
    ```
 
-4. Enable the built-in login route in `config/jwt-auth.php`.
+3. **Log in and get an access token.** Set `routes.login.enabled` to `true` in `config/jwt-auth.php`.
 
    ```php
    'routes' => [
@@ -63,14 +56,24 @@ Bearer JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly 
    ],
    ```
 
-   With the app running locally, log in with an existing account and copy `access_token` from the JSON response.
+   Run `php artisan serve` in a separate terminal. Replace the email and password below with the credentials for your local account.
 
    ```bash
-   curl --json '{"email":"customer@example.test","password":"your-password"}' \
+   curl -i --json '{"email":"customer@example.test","password":"your-password"}' \
      http://127.0.0.1:8000/api/auth/login
    ```
 
-5. Add a protected route in `routes/web.php`.
+   Expect HTTP 200 with a JSON body like this. Copy the value of `access_token`.
+
+   ```json
+   {
+     "access_token": "<signed JWT>",
+     "token_type": "Bearer",
+     "expires_in": 900
+   }
+   ```
+
+4. **Call a protected route.** Add this route to `routes/web.php`.
 
    ```php
    use Illuminate\Http\Request;
@@ -81,14 +84,21 @@ Bearer JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly 
    ])->middleware('auth:jwt');
    ```
 
-   Send the access token from step 4 to the protected route.
+   Replace `<access_token>` with the value from the login response.
 
    ```bash
    ACCESS_TOKEN='<access_token>'
-   curl --header "Authorization: Bearer ${ACCESS_TOKEN}" \
+   curl -i --header "Authorization: Bearer ${ACCESS_TOKEN}" \
      --header 'Accept: application/json' \
      http://127.0.0.1:8000/api/me
    ```
+
+   Expect HTTP 200 with your account's identifier, for example `{"id":"1"}`.
+
+### Next steps
+
+- Enable token rotation and logout with [refresh sessions](docs/refresh-sessions.md).
+- Issue tokens from your own login use case with [custom login and DDD integration](docs/custom-integration.md#issue-tokens-from-a-custom-login).
 
 ## Documentation
 
