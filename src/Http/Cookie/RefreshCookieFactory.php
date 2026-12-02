@@ -30,8 +30,7 @@ final readonly class RefreshCookieFactory
                 httpOnly: true,
                 sameSite: $this->config->sameSite()->value,
             );
-        }
-        catch (\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             throw new InvalidConfiguration('Could not create the configured JWT refresh cookie.', previous: $exception);
         }
     }

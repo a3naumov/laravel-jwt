@@ -71,8 +71,7 @@ final class AccessConfigTest extends TestCase
             self::assertSame($privatePath, $config->privateKeyPath());
             self::assertSame($publicPath, $config->publicKeyPath());
             self::assertSame($expectedPassphrase, $config->passphrase());
-        }
-        finally {
+        } finally {
             unlink($privatePath);
             unlink($publicPath);
         }

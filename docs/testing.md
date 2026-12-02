@@ -53,4 +53,4 @@ composer cs:check
 
 Run `composer cs:fix` to apply the coding standard.
 
-The fixer uses `@Symfony` and the built-in `blank_line_before_statement` and `control_structure_continuation_position` rules. Continuations such as `else` and `catch` start on the next line.
+The fixer uses `@Symfony` with a custom list of statements for `blank_line_before_statement`. Continuations such as `else`, `catch` and `finally` follow the closing brace on the same line.

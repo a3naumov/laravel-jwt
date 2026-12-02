@@ -30,11 +30,9 @@ final readonly class LogoutController
             $this->transport->clear($response);
 
             return $response;
-        }
-        catch (InvalidRefreshRequest $exception) {
+        } catch (InvalidRefreshRequest $exception) {
             return $exception->render();
-        }
-        catch (\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return JsonResponseFactory::serverError($exception);
         }
     }

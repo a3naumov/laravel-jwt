@@ -51,8 +51,7 @@ final readonly class JwtRouteRegistrar
                 ->name($this->routesConfig->name($name))
                 ->middleware(RequireTrustedOrigin::class)
                 ->middleware($this->routesConfig->middleware($name));
-        }
-        catch (\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             throw new InvalidConfiguration('Could not register the JWT routes.', previous: $exception);
         }
     }

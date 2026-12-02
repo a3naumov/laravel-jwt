@@ -54,7 +54,6 @@ $users = new TestAuthenticatableProvider($connection, new BcryptHasher());
 
 try {
     echo $manager->rotate(stream_get_contents(STDIN), $users)->refreshToken->value;
-}
-catch (InvalidRefreshToken) {
+} catch (InvalidRefreshToken) {
     echo 'rejected';
 }

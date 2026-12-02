@@ -30,8 +30,7 @@ final readonly class RefreshCookieManager
     {
         try {
             $cookies = $request->cookies->all();
-        }
-        catch (BadRequestException $exception) {
+        } catch (BadRequestException $exception) {
             throw new InvalidRefreshRequest('Could not read the refresh token cookie.', previous: $exception);
         }
 

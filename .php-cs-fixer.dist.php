@@ -23,5 +23,4 @@ return new Config()
                 'try', 'while', 'yield', 'yield_from',
             ],
         ],
-        'control_structure_continuation_position' => ['position' => 'next_line'],
     ]);

@@ -65,8 +65,7 @@ final class RefreshSessionManagerTest extends RefreshTestCase
         try {
             app(TokenManager::class)->issue($user);
             self::fail('Expected refresh session creation to fail.');
-        }
-        catch (RefreshSessionOperationFailed $exception) {
+        } catch (RefreshSessionOperationFailed $exception) {
             self::assertInstanceOf(QueryException::class, $exception->getPrevious());
             $this->assertDatabaseCount('jwt_refresh_sessions', 0);
         }

@@ -101,8 +101,7 @@ final readonly class DefaultRefreshSessionManager implements RefreshSessionManag
                     $transaction->revokeSession($session->id, $this->clock->now()->getTimestamp());
                 }
             });
-        }
-        catch (InvalidConfiguration|TokenIssuanceFailed $exception) {
+        } catch (InvalidConfiguration|TokenIssuanceFailed $exception) {
             throw new RefreshSessionOperationFailed('Could not revoke the JWT refresh session.', previous: $exception);
         }
     }
@@ -135,8 +134,7 @@ final readonly class DefaultRefreshSessionManager implements RefreshSessionManag
         try {
             $token = bin2hex(random_bytes(32));
             $expiration = new \DateTimeImmutable('@'.$expiresAt);
-        }
-        catch (\Random\RandomException|\DateMalformedStringException $exception) {
+        } catch (\Random\RandomException|\DateMalformedStringException $exception) {
             throw new TokenIssuanceFailed('Could not issue a JWT refresh token.', previous: $exception);
         }
         $transaction->insertToken($sessionId, hash('sha256', $token));
