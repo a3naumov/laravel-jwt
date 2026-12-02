@@ -3,7 +3,7 @@
 JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly cookies, and support for your own domain entities and user repositories.
 
 [![CI](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fa3naumov%2Flaravel-jwt%2Fcoverage-badge%2Fcoverage.json)](https://github.com/a3naumov/laravel-jwt/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/a3naumov/laravel-jwt/branch/main/graph/badge.svg)](https://app.codecov.io/gh/a3naumov/laravel-jwt)
 [![PHPStan level 10](https://img.shields.io/badge/PHPStan-level%2010-776fb3)](phpstan.neon.dist)
 
 ## Requirements

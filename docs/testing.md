@@ -30,7 +30,7 @@ Enable the Xdebug extension and run the suite in coverage mode to measure execut
 XDEBUG_MODE=coverage composer test -- --coverage-text --fail-on-risky
 ```
 
-For successful PHPUnit runs on `main`, CI uploads a Clover report as a workflow artifact and updates the README coverage badge with the percentage of executable lines covered. The badge reads its value from the `coverage-badge` branch.
+For successful PHPUnit runs on `main`, CI saves the Clover report as a workflow artifact and uploads it to Codecov using GitHub Actions OIDC. The README badge shows the line coverage reported by Codecov.
 
 For branch and path coverage, run PHPUnit with `--path-coverage` and a higher memory limit.
 
