@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Guard;
 
-use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Authenticatable;
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenVerificationFailed;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenVerifier;
 use Illuminate\Contracts\Auth\Authenticatable as LaravelAuthenticatable;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Auth\Guard;
@@ -23,7 +23,7 @@ final class JwtGuard implements Guard
     public function __construct(
         private Request $request,
         private readonly AuthenticatableProvider $provider,
-        private readonly AccessTokens $accessTokens,
+        private readonly AccessTokenVerifier $accessTokenVerifier,
     ) {
     }
 
@@ -142,7 +142,7 @@ final class JwtGuard implements Guard
             return null;
         }
 
-        $subject = $this->accessTokens->subject($matches[1]);
+        $subject = $this->accessTokenVerifier->verifiedSubject($matches[1]);
 
         if (null === $subject) {
             return null;

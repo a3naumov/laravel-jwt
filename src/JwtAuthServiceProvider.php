@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
-use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
 use A3Naumov\JwtAuth\Laravel\Console\Command\PruneRefreshSessions;
@@ -18,6 +17,8 @@ use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\RefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Repository\TransactionalRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Routing\JwtRouteRegistrar;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenConfiguration;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenVerifier;
 use A3Naumov\JwtAuth\Laravel\TokenManager\DefaultTokenManager;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -46,7 +47,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
         $this->app->bindIf(RefreshSessionManager::class, DefaultRefreshSessionManager::class);
         $this->app->bindIf(RefreshSessionPruner::class, DefaultRefreshSessionPruner::class);
         $this->app->bindIf(TokenManager::class, DefaultTokenManager::class);
-        $this->app->singleton(AccessTokens::class);
+        $this->app->singleton(AccessTokenConfiguration::class);
     }
 
     /**
@@ -98,7 +99,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
             $guard = new JwtGuard(
                 $app->make(Request::class),
                 $app->make(AuthenticatableProvider::class),
-                $app->make(AccessTokens::class),
+                $app->make(AccessTokenVerifier::class),
             );
             $app->refresh('request', $guard, 'setRequest');
 

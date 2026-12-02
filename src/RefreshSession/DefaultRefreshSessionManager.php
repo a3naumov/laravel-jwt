@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\RefreshSession;
 
-use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Config\RefreshConfig;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
@@ -13,6 +12,7 @@ use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenIssuanceFailed;
 use A3Naumov\JwtAuth\Laravel\Repository\RefreshSessionTransaction;
 use A3Naumov\JwtAuth\Laravel\Repository\TransactionalRefreshSessionRepository;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenIssuer;
 use A3Naumov\JwtAuth\Laravel\Token\IssuedTokens;
 use A3Naumov\JwtAuth\Laravel\Token\RefreshToken;
 use Illuminate\Support\Str;
@@ -24,7 +24,7 @@ final readonly class DefaultRefreshSessionManager implements RefreshSessionManag
         private TransactionalRefreshSessionRepository $repository,
         private RefreshConfig $config,
         private ClockInterface $clock,
-        private AccessTokens $accessTokens,
+        private AccessTokenIssuer $accessTokenIssuer,
     ) {
     }
 
@@ -140,7 +140,7 @@ final readonly class DefaultRefreshSessionManager implements RefreshSessionManag
         $transaction->insertToken($sessionId, hash('sha256', $token));
 
         return new IssuedTokens(
-            $this->accessTokens->issue($subject),
+            $this->accessTokenIssuer->issue($subject),
             new RefreshToken($token, $expiration, $expiresAt - $now),
         );
     }

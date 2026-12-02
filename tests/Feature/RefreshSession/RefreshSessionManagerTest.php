@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\RefreshSession;
 
-use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Refresh\RefreshSessionOperationFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\RefreshTestCase;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenConfiguration;
 use A3Naumov\JwtAuth\Laravel\TokenManager;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -133,7 +133,7 @@ final class RefreshSessionManagerTest extends RefreshTestCase
 
         $secret = config('jwt-auth.access.secret');
         config()->set('jwt-auth.access.secret', 'invalid-secret');
-        $this->app->forgetInstance(AccessTokens::class);
+        $this->app->forgetInstance(AccessTokenConfiguration::class);
         Exceptions::fake();
 
         $this->postJson('/api/auth/refresh', ['refresh_token' => $token])->assertInternalServerError();

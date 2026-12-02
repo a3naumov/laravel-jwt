@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use A3Naumov\JwtAuth\Laravel\AccessToken\AccessTokens;
 use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
 use A3Naumov\JwtAuth\Laravel\Config\AccessConfig;
 use A3Naumov\JwtAuth\Laravel\Config\ConfigReader;
@@ -11,6 +10,8 @@ use A3Naumov\JwtAuth\Laravel\Exception\Refresh\InvalidRefreshToken;
 use A3Naumov\JwtAuth\Laravel\RefreshSession\DefaultRefreshSessionManager;
 use A3Naumov\JwtAuth\Laravel\Repository\DatabaseRefreshSessionRepository;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestAuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenConfiguration;
+use A3Naumov\JwtAuth\Laravel\Token\Access\AccessTokenIssuer;
 use Illuminate\Config\Repository;
 use Illuminate\Database\Capsule\Manager;
 use Illuminate\Hashing\BcryptHasher;
@@ -47,9 +48,9 @@ $reader = new ConfigReader(new Repository([
     ],
 ]));
 $clock = new SystemClock();
-$access = new AccessTokens(new AccessConfig($reader), $clock);
+$issuer = new AccessTokenIssuer(new AccessTokenConfiguration(new AccessConfig($reader)), $clock);
 $repository = new DatabaseRefreshSessionRepository($database->getDatabaseManager());
-$manager = new DefaultRefreshSessionManager($repository, new RefreshConfig($reader), $clock, $access);
+$manager = new DefaultRefreshSessionManager($repository, new RefreshConfig($reader), $clock, $issuer);
 $users = new TestAuthenticatableProvider($connection, new BcryptHasher());
 
 try {

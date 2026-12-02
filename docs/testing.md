@@ -16,7 +16,7 @@ composer test -- --testsuite Feature
 
 ## Test layout
 
-- `tests/Unit` mirrors `src/`. For example, the tests for `src/AccessToken/AccessTokens.php` live in `tests/Unit/AccessToken/AccessTokensTest.php`.
+- `tests/Unit` mirrors `src/`. For example, the tests for `src/Token/Access/AccessTokenIssuer.php` live in `tests/Unit/Token/Access/AccessTokenIssuerTest.php`.
 - `tests/Feature` groups scenarios by behavior. Use `Authentication` for complete login-to-refresh flows, `Guard` and `TokenManager` for their integration contracts, `Http` for request and response behavior, `RefreshSession` for the session lifecycle, `Console` for pruning, and `Package` for bootstrapping and bindings.
 - `tests/Support` contains Testbench fixtures, the test clock, and the worker used by the concurrent rotation test.
 
