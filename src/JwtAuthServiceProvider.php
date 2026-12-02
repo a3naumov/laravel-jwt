@@ -23,23 +23,16 @@ use Psr\Clock\ClockInterface;
 
 final class JwtAuthServiceProvider extends ServiceProvider
 {
-    /**
-     * @throws InvalidConfiguration
-     */
     public function register(): void
     {
-        try {
-            $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
-        } catch (\Throwable $exception) {
-            throw new InvalidConfiguration('Could not load the JWT configuration.', previous: $exception);
-        }
-
+        $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/jwt-auth.php', 'jwt-auth');
         $this->app->singletonIf(ClockInterface::class, SystemClock::class);
         $this->app->bindIf(TokenManager::class, AuthTokenManager::class);
         $this->app->singleton(AccessTokenConfiguration::class);
     }
 
     /**
+     * @throws BindingResolutionException
      * @throws InvalidConfiguration
      */
     public function boot(): void
@@ -52,51 +45,34 @@ final class JwtAuthServiceProvider extends ServiceProvider
         ], 'jwt-auth-migrations');
         $this->commands([PruneRefreshSessions::class]);
 
-        try {
-            $this->app->make(AuthManager::class)->extend('jwt', self::createGuard(...));
-        } catch (BindingResolutionException $exception) {
-            throw new InvalidConfiguration('Could not register the JWT guard.', previous: $exception);
-        }
+        $this->app->make(AuthManager::class)->extend('jwt', self::createGuard(...));
 
-        try {
-            if (!($this->app instanceof CachesRoutes && $this->app->routesAreCached())) {
-                $this->app->make(JwtRouteRegistrar::class)->register();
-            }
-        } catch (\Throwable $exception) {
-            if ($exception instanceof InvalidConfiguration) {
-                throw $exception;
-            }
-
-            throw new InvalidConfiguration('Could not register the JWT routes.', previous: $exception);
+        if (!($this->app instanceof CachesRoutes && $this->app->routesAreCached())) {
+            $this->app->make(JwtRouteRegistrar::class)->register();
         }
     }
 
     /**
+     * @throws BindingResolutionException
      * @throws InvalidConfiguration
      */
     private static function createGuard(Application $app, string $name): JwtGuard
     {
-        try {
-            if ($name !== $app->make(GuardConfig::class)->name()) {
-                throw new InvalidConfiguration('Set jwt-auth.guard to the configured JWT guard name.');
-            }
-
-            if (!$app->bound(AuthenticatableProvider::class)) {
-                throw new InvalidConfiguration('Bind AuthenticatableProvider to a JWT user provider in the application container.');
-            }
-
-            $guard = new JwtGuard(
-                $app->make(Request::class),
-                $app->make(AuthenticatableProvider::class),
-                $app->make(AccessTokenVerifier::class),
-            );
-            $app->refresh('request', $guard, 'setRequest');
-
-            return $guard;
-        } catch (InvalidConfiguration $exception) {
-            throw $exception;
-        } catch (\Throwable $exception) {
-            throw new InvalidConfiguration('Could not create the JWT guard.', previous: $exception);
+        if ($name !== $app->make(GuardConfig::class)->name()) {
+            throw new InvalidConfiguration('Set jwt-auth.guard to the configured JWT guard name.');
         }
+
+        if (!$app->bound(AuthenticatableProvider::class)) {
+            throw new InvalidConfiguration('Bind AuthenticatableProvider to a JWT user provider in the application container.');
+        }
+
+        $guard = new JwtGuard(
+            $app->make(Request::class),
+            $app->make(AuthenticatableProvider::class),
+            $app->make(AccessTokenVerifier::class),
+        );
+        $app->refresh('request', $guard, 'setRequest');
+
+        return $guard;
     }
 }

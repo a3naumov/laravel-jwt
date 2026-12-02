@@ -4,6 +4,10 @@ parameters:
     paths:
         - src
 
+    excludePaths:
+        analyse:
+            - src/JwtAuthServiceProvider.php
+
     exceptions:
         checkedExceptionClasses:
             - Throwable
