@@ -43,7 +43,7 @@ final readonly class CredentialsConfig
     {
         $identifierKey = $this->reader->nonEmptyString('jwt-auth.credentials.identifier_key');
 
-        if ('password' === $identifierKey) {
+        if ($this->passwordField() === $identifierKey) {
             throw new InvalidConfiguration('The JWT credential identifier key must differ from the password key.');
         }
 

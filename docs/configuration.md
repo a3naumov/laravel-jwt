@@ -37,8 +37,8 @@ These settings control the built-in login endpoint. The JSON login fields must h
 | Field | Default | Accepted values and behavior |
 | --- | --- | --- |
 | `credentials.identifier_field` | `'email'` | Top-level JSON field that holds the login identifier. |
-| `credentials.identifier_key` | `'email'` | Key used to read the identifier from arrays supplied to `Guard::validate()`. Use a nonempty string other than `password`, such as `username`. |
-| `credentials.password_field` | `'password'` | Top-level JSON field that holds the password. The provider accesses the value through `LoginCredentials::password()`. |
+| `credentials.identifier_key` | `'email'` | Key used to read the identifier from arrays supplied to `Guard::validate()`. Use a nonempty string that differs from `password_field`. |
+| `credentials.password_field` | `'password'` | Top-level JSON field and `Guard::validate()` array key that hold the password. The provider accesses the value through `LoginCredentials::password()`. |
 
 ## JSON responses
 

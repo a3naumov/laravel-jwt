@@ -84,9 +84,12 @@ final class JwtGuardTest extends HttpTestCase
         self::assertFalse($guard->hasUser());
     }
 
-    public function testValidateBuildsCredentialsUsingTheConfiguredIdentifierKey(): void
+    public function testValidateBuildsCredentialsUsingTheConfiguredIdentifierAndPasswordKeys(): void
     {
-        config()->set('jwt-auth.credentials.identifier_key', 'username');
+        config()->set([
+            'jwt-auth.credentials.identifier_key' => 'username',
+            'jwt-auth.credentials.password_field' => 'secret',
+        ]);
         $provider = $this->createMock(AuthenticatableProvider::class);
         $provider->expects(self::once())->method('verifyCredentials')
             ->with(new LoginCredentials('customer', ' password with spaces '), false)
@@ -95,9 +98,10 @@ final class JwtGuardTest extends HttpTestCase
         $guard = Auth::guard('jwt');
 
         self::assertFalse($guard->validate());
-        self::assertFalse($guard->validate(['email' => 'customer@example.test', 'password' => 'password']));
-        self::assertFalse($guard->validate(['username' => ['customer'], 'password' => 'password']));
-        self::assertFalse($guard->validate(['username' => 'customer', 'password' => 123]));
-        self::assertTrue($guard->validate(['username' => 'customer', 'password' => ' password with spaces ']));
+        self::assertFalse($guard->validate(['email' => 'customer@example.test', 'secret' => 'password']));
+        self::assertFalse($guard->validate(['username' => 'customer', 'password' => 'password']));
+        self::assertFalse($guard->validate(['username' => ['customer'], 'secret' => 'password']));
+        self::assertFalse($guard->validate(['username' => 'customer', 'secret' => 123]));
+        self::assertTrue($guard->validate(['username' => 'customer', 'secret' => ' password with spaces ']));
     }
 }

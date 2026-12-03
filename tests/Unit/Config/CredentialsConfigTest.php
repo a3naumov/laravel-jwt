@@ -33,4 +33,20 @@ final class CredentialsConfigTest extends TestCase
 
         $config->passwordField();
     }
+
+    public function testIdentifierKeyMustDifferFromTheConfiguredPasswordField(): void
+    {
+        $config = new CredentialsConfig(new ConfigReader(new Repository([
+            'jwt-auth' => ['credentials' => [
+                'identifier_field' => 'login',
+                'identifier_key' => 'secret',
+                'password_field' => 'secret',
+            ]],
+        ])));
+
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('The JWT credential identifier key must differ from the password key.');
+
+        $config->identifierKey();
+    }
 }

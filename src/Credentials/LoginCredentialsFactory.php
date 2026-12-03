@@ -25,7 +25,7 @@ final readonly class LoginCredentialsFactory
      */
     public function fromArray(#[\SensitiveParameter] array $credentials): ?LoginCredentials
     {
-        $password = $credentials['password'] ?? null;
+        $password = $credentials[$this->config->passwordField()] ?? null;
 
         if (!is_string($password)) {
             return null;
