@@ -79,9 +79,9 @@ final readonly class AccessConfig
      *
      * @throws InvalidConfiguration
      */
-    public function privateKeyPath(): string
+    public function privateKeyPath(bool $mustExist = true): string
     {
-        return $this->keyPath('jwt-auth.access.private_key');
+        return $this->keyPath('jwt-auth.access.private_key', $mustExist);
     }
 
     /**
@@ -89,9 +89,9 @@ final readonly class AccessConfig
      *
      * @throws InvalidConfiguration
      */
-    public function publicKeyPath(): string
+    public function publicKeyPath(bool $mustExist = true): string
     {
-        return $this->keyPath('jwt-auth.access.public_key');
+        return $this->keyPath('jwt-auth.access.public_key', $mustExist);
     }
 
     /**
@@ -107,11 +107,11 @@ final readonly class AccessConfig
      *
      * @throws InvalidConfiguration
      */
-    private function keyPath(string $key): string
+    private function keyPath(string $key, bool $mustExist): string
     {
         $path = $this->reader->nonEmptyString($key);
 
-        if (!is_file($path) || !is_readable($path)) {
+        if ($mustExist && (!is_file($path) || !is_readable($path))) {
             throw new InvalidConfiguration("The configuration value \"$key\" must point to a readable PEM file.");
         }
 

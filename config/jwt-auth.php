@@ -10,10 +10,10 @@ return [
     'guard' => 'jwt',
 
     'access' => [
-        'algorithm' => env('JWT_AUTH_ALGORITHM', SigningAlgorithm::HS256->value),
+        'algorithm' => env('JWT_AUTH_ALGORITHM', SigningAlgorithm::RS256->value),
         'secret' => env('JWT_AUTH_SECRET'),
-        'private_key' => env('JWT_AUTH_PRIVATE_KEY'),
-        'public_key' => env('JWT_AUTH_PUBLIC_KEY'),
+        'private_key' => env('JWT_AUTH_PRIVATE_KEY', storage_path('app/private/jwt/private.pem')),
+        'public_key' => env('JWT_AUTH_PUBLIC_KEY', storage_path('app/private/jwt/public.pem')),
         'passphrase' => env('JWT_AUTH_KEY_PASSPHRASE'),
         'issuer' => env('JWT_AUTH_ISSUER'),
         'audience' => env('JWT_AUTH_AUDIENCE'),

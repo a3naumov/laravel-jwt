@@ -6,6 +6,7 @@ namespace A3Naumov\JwtAuth\Laravel;
 
 use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
+use A3Naumov\JwtAuth\Laravel\Console\Command\GenerateKeyPair;
 use A3Naumov\JwtAuth\Laravel\Console\Command\PruneRefreshSessions;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
@@ -43,7 +44,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => $this->app->databasePath('migrations'),
         ], 'jwt-auth-migrations');
-        $this->commands([PruneRefreshSessions::class]);
+        $this->commands([GenerateKeyPair::class, PruneRefreshSessions::class]);
 
         $this->app->make(AuthManager::class)->extend('jwt', self::createGuard(...));
 

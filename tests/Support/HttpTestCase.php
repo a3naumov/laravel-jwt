@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Support;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Enum\SigningAlgorithm;
 use A3Naumov\JwtAuth\Laravel\JwtAuthServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Psr\Clock\ClockInterface;
 
 abstract class HttpTestCase extends TestCase
 {
+    protected const bool USE_HS256 = true;
+
     protected TestClock $clock;
 
     protected function getPackageProviders($app): array
@@ -29,7 +32,6 @@ abstract class HttpTestCase extends TestCase
             'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
             'app.url' => 'https://api.example.test',
             'auth.guards.jwt' => ['driver' => 'jwt'],
-            'jwt-auth.access.secret' => base64_encode(str_repeat('a', 32)),
             'database.default' => 'testing',
             'database.connections.testing' => [
                 'driver' => 'sqlite',
@@ -39,6 +41,13 @@ abstract class HttpTestCase extends TestCase
             'hashing.bcrypt.rounds' => 4,
             'cache.default' => 'array',
         ]);
+
+        if (static::USE_HS256) {
+            $app['config']->set([
+                'jwt-auth.access.algorithm' => SigningAlgorithm::HS256->value,
+                'jwt-auth.access.secret' => base64_encode(str_repeat('a', 32)),
+            ]);
+        }
 
         $this->clock = new TestClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $app->instance(ClockInterface::class, $this->clock);

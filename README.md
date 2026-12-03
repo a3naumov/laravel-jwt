@@ -15,7 +15,7 @@ JWT authentication for Laravel 13 with rotating refresh tokens, HttpOnly cookies
 
 ## Quick start
 
-This example uses HS256 and an existing account in Laravel's `users` table.
+This example uses the default RS256 signing algorithm and an existing account in Laravel's `users` table.
 
 1. **Install the package and configure signing.** Run these commands from your Laravel app.
 
@@ -23,10 +23,10 @@ This example uses HS256 and an existing account in Laravel's `users` table.
    composer config repositories.laravel-jwt vcs https://github.com/a3naumov/laravel-jwt.git
    composer require a3naumov/laravel-jwt:dev-main
    php artisan vendor:publish --tag=jwt-auth-config
-   php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
+   php artisan jwt-auth:generate-keypair
    ```
 
-   Set `JWT_AUTH_SECRET` in your app's `.env` to the generated value.
+   The command creates `private.pem` and `public.pem` in `storage/app/private/jwt`. The package uses the private key to sign access tokens and the public key to verify them. See [Access tokens and signing](docs/access-tokens.md#rsa-signing) for custom paths, encrypted keys, and HS256 setup.
 
 2. **Register the guard and user provider.** Add the JWT guard to `guards` in `config/auth.php`.
 

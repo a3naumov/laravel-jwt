@@ -20,11 +20,11 @@ The signing algorithm, refresh transport, and SameSite settings accept strings o
 
 | Field | Default | Environment variable | Accepted values and behavior |
 | --- | --- | --- | --- |
-| `access.algorithm` | `'HS256'` | `JWT_AUTH_ALGORITHM` | `'HS256'` signs and verifies with a shared secret. `'RS256'` signs with an RSA private key and verifies with its public key. |
+| `access.algorithm` | `'RS256'` | `JWT_AUTH_ALGORITHM` | `'RS256'` signs with an RSA private key and verifies with its public key. `'HS256'` signs and verifies with a shared secret. |
 | `access.secret` | `null` | `JWT_AUTH_SECRET` | Required for HS256. A base64-encoded secret that decodes to at least 32 bytes. |
-| `access.private_key` | `null` | `JWT_AUTH_PRIVATE_KEY` | Required for RS256. Path to a readable RSA private PEM file of at least 2048 bits. |
-| `access.public_key` | `null` | `JWT_AUTH_PUBLIC_KEY` | Required for RS256. Path to the readable public PEM file matching the private key. |
-| `access.passphrase` | `null` | `JWT_AUTH_KEY_PASSPHRASE` | String to unlock an encrypted RSA private key. Use `null` for an unencrypted key. |
+| `access.private_key` | `storage/app/private/jwt/private.pem` | `JWT_AUTH_PRIVATE_KEY` | Path to a readable RSA private PEM file of at least 2048 bits. |
+| `access.public_key` | `storage/app/private/jwt/public.pem` | `JWT_AUTH_PUBLIC_KEY` | Path to the readable public PEM file matching the private key. |
+| `access.passphrase` | `null` | `JWT_AUTH_KEY_PASSPHRASE` | Passphrase used to encrypt a private key during generation and unlock it when signing. Use `null` for an unencrypted key. |
 | `access.issuer` | `null`, uses `app.url` | `JWT_AUTH_ISSUER` | Nonempty string used as the JWT `iss` claim and expected during validation. |
 | `access.audience` | `null`, uses `app.url` | `JWT_AUTH_AUDIENCE` | Nonempty string added to the JWT `aud` claim and required during validation. |
 | `access.ttl` | `900` (15 minutes) | | Positive integer. Lifetime of a newly issued access JWT. |
