@@ -20,8 +20,7 @@ This example uses the default RS256 signing algorithm and an existing account in
 1. **Install the package and configure signing.** Run these commands from your Laravel app.
 
    ```bash
-   composer config repositories.laravel-jwt vcs https://github.com/a3naumov/laravel-jwt.git
-   composer require a3naumov/laravel-jwt:dev-main
+   composer require a3naumov/laravel-jwt
    php artisan vendor:publish --tag=jwt-auth-config
    php artisan jwt-auth:generate-keypair
    ```
