@@ -105,7 +105,7 @@ final class LoginTest extends HttpTestCase
         $failure = new \RuntimeException('Credential storage unavailable.');
         $provider = $this->createMock(AuthenticatableProvider::class);
         $provider->expects(self::once())->method('verifyCredentials')
-            ->with(new LoginCredentials('username', 'customer', ' password with spaces '), true)
+            ->with(new LoginCredentials('customer', ' password with spaces '), true)
             ->willThrowException($failure);
         $this->app->instance(AuthenticatableProvider::class, $provider);
         Exceptions::fake();

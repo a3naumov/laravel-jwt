@@ -13,12 +13,9 @@ final readonly class LoginCredentialsFactory
     {
     }
 
-    /**
-     * @throws InvalidConfiguration
-     */
     public function create(string $identifier, #[\SensitiveParameter] string $password): LoginCredentials
     {
-        return new LoginCredentials($this->config->identifierKey(), $identifier, $password);
+        return new LoginCredentials($identifier, $password);
     }
 
     /**
@@ -37,6 +34,6 @@ final readonly class LoginCredentialsFactory
         $identifierKey = $this->config->identifierKey();
         $identifier = $credentials[$identifierKey] ?? null;
 
-        return is_string($identifier) ? new LoginCredentials($identifierKey, $identifier, $password) : null;
+        return is_string($identifier) ? $this->create($identifier, $password) : null;
     }
 }

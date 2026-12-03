@@ -89,7 +89,7 @@ final class JwtGuardTest extends HttpTestCase
         config()->set('jwt-auth.credentials.identifier_key', 'username');
         $provider = $this->createMock(AuthenticatableProvider::class);
         $provider->expects(self::once())->method('verifyCredentials')
-            ->with(new LoginCredentials('username', 'customer', ' password with spaces '), false)
+            ->with(new LoginCredentials('customer', ' password with spaces '), false)
             ->willReturn(new TestCustomer('customer-id', 'customer@example.test'));
         $this->app->instance(AuthenticatableProvider::class, $provider);
         $guard = Auth::guard('jwt');

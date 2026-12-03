@@ -7,7 +7,7 @@ Implement the package's `Authenticatable` interface on your domain entity. Use a
 Implement `AuthenticatableProvider` in your integration layer.
 
 - `findByIdentifier(string $identifier): ?Authenticatable` loads the matching entity by its canonical string identifier. Return `null` if the user no longer exists.
-- `verifyCredentials(LoginCredentials $credentials, bool $rehashPassword = false): ?Authenticatable` verifies credentials and returns the authenticated entity or `null` for invalid credentials. `LoginCredentials` exposes the configured `identifierKey`, the submitted `identifier`, and the password through `password()`. The built-in login sets `$rehashPassword` to `true` so providers can upgrade stored hashes when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+- `verifyCredentials(LoginCredentials $credentials, bool $rehashPassword = false): ?Authenticatable` verifies credentials and returns the authenticated entity or `null` for invalid credentials. `LoginCredentials` exposes the submitted `identifier` and the password through `password()`. The built-in login sets `$rehashPassword` to `true` so providers can upgrade stored hashes when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
 
 When upgrading an array-based provider, change the parameter type to `A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials` and use its properties and getter for credential lookup. Direct callers of `JwtGuard::verifiedUser()` can build the DTO with `app(LoginCredentialsFactory::class)->create($identifier, $password)` using `A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentialsFactory`. Laravel's `Guard::validate()` accepts an array with the configured identifier key and `password`.
 
@@ -75,10 +75,6 @@ final readonly class CustomerAuthenticatableProvider implements AuthenticatableP
 
     public function verifyCredentials(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?Customer
     {
-        if ('email' !== $credentials->identifierKey) {
-            return null;
-        }
-
         $password = $credentials->password();
 
         try {

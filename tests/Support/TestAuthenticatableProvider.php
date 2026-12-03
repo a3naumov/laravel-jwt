@@ -26,10 +26,6 @@ final readonly class TestAuthenticatableProvider implements AuthenticatableProvi
 
     public function verifyCredentials(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?TestCustomer
     {
-        if ('email' !== $credentials->identifierKey) {
-            return null;
-        }
-
         $password = $credentials->password();
         $record = $this->database->table('users')->where('email', $credentials->identifier)->first();
 
