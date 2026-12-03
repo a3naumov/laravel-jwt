@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Support;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Connection;
 
@@ -23,15 +24,14 @@ final readonly class TestAuthenticatableProvider implements AuthenticatableProvi
         return null === $record ? null : new TestCustomer($record->id, $record->email);
     }
 
-    public function verifyCredentials(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?TestCustomer
+    public function verifyCredentials(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?TestCustomer
     {
-        $email = $credentials['email'] ?? null;
-        $password = $credentials['password'] ?? null;
-
-        if (!is_string($email) || !is_string($password)) {
+        if ('email' !== $credentials->identifierKey) {
             return null;
         }
-        $record = $this->database->table('users')->where('email', $email)->first();
+
+        $password = $credentials->password();
+        $record = $this->database->table('users')->where('email', $credentials->identifier)->first();
 
         if (null === $record || !$this->hasher->check($password, $record->password)) {
             return null;

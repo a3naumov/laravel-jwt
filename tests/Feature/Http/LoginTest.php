@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Http;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
@@ -104,7 +105,7 @@ final class LoginTest extends HttpTestCase
         $failure = new \RuntimeException('Credential storage unavailable.');
         $provider = $this->createMock(AuthenticatableProvider::class);
         $provider->expects(self::once())->method('verifyCredentials')
-            ->with(['username' => 'customer', 'password' => ' password with spaces '], true)
+            ->with(new LoginCredentials('username', 'customer', ' password with spaces '), true)
             ->willThrowException($failure);
         $this->app->instance(AuthenticatableProvider::class, $provider);
         Exceptions::fake();

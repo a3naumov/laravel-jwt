@@ -7,6 +7,8 @@ namespace A3Naumov\JwtAuth\Laravel\Guard;
 use A3Naumov\JwtAuth\Laravel\Authenticatable;
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentialsFactory;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Token\TokenVerificationFailed;
@@ -24,6 +26,7 @@ final class JwtGuard implements Guard
         private Request $request,
         private readonly AuthenticatableProvider $provider,
         private readonly AccessTokenVerifier $accessTokenVerifier,
+        private readonly LoginCredentialsFactory $credentialsFactory,
     ) {
     }
 
@@ -172,24 +175,21 @@ final class JwtGuard implements Guard
     /**
      * @param array<array-key, mixed> $credentials
      *
+     * @throws InvalidConfiguration
      * @throws UserProviderFailed
      */
     public function validate(#[\SensitiveParameter] array $credentials = []): bool
     {
-        return null !== $this->verifiedUser($credentials);
+        $login = $this->credentialsFactory->fromArray($credentials);
+
+        return null !== $login && null !== $this->verifiedUser($login);
     }
 
     /**
-     * @param array<array-key, mixed> $credentials
-     *
      * @throws UserProviderFailed
      */
-    public function verifiedUser(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Authenticatable
+    public function verifiedUser(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?Authenticatable
     {
-        if (!is_string($credentials['password'] ?? null)) {
-            return null;
-        }
-
         try {
             return $this->provider->verifyCredentials($credentials, $rehashPassword);
         } catch (UserProviderFailed $exception) {

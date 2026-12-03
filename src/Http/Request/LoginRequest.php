@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Http\Request;
 
 use A3Naumov\JwtAuth\Laravel\Config\CredentialsConfig;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentialsFactory;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Exception\Http\InvalidLoginPayload;
 use A3Naumov\JwtAuth\Laravel\Exception\Http\ResponseCreationFailed;
@@ -17,17 +19,16 @@ final readonly class LoginRequest
     public function __construct(
         private CredentialsConfig $config,
         private ValidationFactory $validation,
+        private LoginCredentialsFactory $credentialsFactory,
     ) {
     }
 
     /**
-     * @return array<string, string>
-     *
      * @throws InvalidConfiguration
      * @throws InvalidLoginPayload
      * @throws ResponseCreationFailed
      */
-    public function credentials(Request $request): array
+    public function credentials(Request $request): LoginCredentials
     {
         $identifierField = $this->config->identifierField();
         $passwordField = $this->config->passwordField();
@@ -56,6 +57,6 @@ final readonly class LoginRequest
             throw new InvalidConfiguration('Expected the validated JWT credentials to be strings.');
         }
 
-        return [$this->config->identifierKey() => $identifier, 'password' => $password];
+        return $this->credentialsFactory->create($identifier, $password);
     }
 }

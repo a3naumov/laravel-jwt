@@ -8,6 +8,7 @@ use A3Naumov\JwtAuth\Laravel\Clock\SystemClock;
 use A3Naumov\JwtAuth\Laravel\Config\GuardConfig;
 use A3Naumov\JwtAuth\Laravel\Console\Command\GenerateKeyPair;
 use A3Naumov\JwtAuth\Laravel\Console\Command\PruneRefreshSessions;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentialsFactory;
 use A3Naumov\JwtAuth\Laravel\Exception\Config\InvalidConfiguration;
 use A3Naumov\JwtAuth\Laravel\Guard\JwtGuard;
 use A3Naumov\JwtAuth\Laravel\Routing\JwtRouteRegistrar;
@@ -71,6 +72,7 @@ final class JwtAuthServiceProvider extends ServiceProvider
             $app->make(Request::class),
             $app->make(AuthenticatableProvider::class),
             $app->make(AccessTokenVerifier::class),
+            $app->make(LoginCredentialsFactory::class),
         );
         $app->refresh('request', $guard, 'setRequest');
 

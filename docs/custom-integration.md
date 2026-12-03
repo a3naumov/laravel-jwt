@@ -7,7 +7,9 @@ Implement the package's `Authenticatable` interface on your domain entity. Use a
 Implement `AuthenticatableProvider` in your integration layer.
 
 - `findByIdentifier(string $identifier): ?Authenticatable` loads the matching entity by its canonical string identifier. Return `null` if the user no longer exists.
-- `verifyCredentials(array $credentials, bool $rehashPassword = false): ?Authenticatable` verifies the password and returns the authenticated entity or `null` for invalid credentials. The built-in login passes the configured `credentials.identifier_key` and the `password` key. It sets `$rehashPassword` to `true` so the provider can upgrade the stored hash when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+- `verifyCredentials(LoginCredentials $credentials, bool $rehashPassword = false): ?Authenticatable` verifies credentials and returns the authenticated entity or `null` for invalid credentials. `LoginCredentials` exposes the configured `identifierKey`, the submitted `identifier`, and the password through `password()`. The built-in login sets `$rehashPassword` to `true` so providers can upgrade stored hashes when needed. Report verification or persistence failures by throwing `Exception\Auth\UserProviderFailed`.
+
+When upgrading an array-based provider, change the parameter type to `A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials` and use its properties and getter for credential lookup. Direct callers of `JwtGuard::verifiedUser()` can build the DTO with `app(LoginCredentialsFactory::class)->create($identifier, $password)` using `A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentialsFactory`. Laravel's `Guard::validate()` accepts an array with the configured identifier key and `password`.
 
 ### Example provider
 
@@ -47,6 +49,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Connection;
@@ -70,17 +73,16 @@ final readonly class CustomerAuthenticatableProvider implements AuthenticatableP
         }
     }
 
-    public function verifyCredentials(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Customer
+    public function verifyCredentials(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?Customer
     {
-        $email = $credentials['email'] ?? null;
-        $password = $credentials['password'] ?? null;
-
-        if (!is_string($email) || !is_string($password)) {
+        if ('email' !== $credentials->identifierKey) {
             return null;
         }
 
+        $password = $credentials->password();
+
         try {
-            $user = $this->database->table('users')->where('email', $email)->first();
+            $user = $this->database->table('users')->where('email', $credentials->identifier)->first();
 
             if (null === $user || !$this->hasher->check($password, $user->password)) {
                 return null;

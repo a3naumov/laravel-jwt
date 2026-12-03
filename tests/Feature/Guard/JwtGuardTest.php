@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace A3Naumov\JwtAuth\Laravel\Tests\Feature\Guard;
 
 use A3Naumov\JwtAuth\Laravel\AuthenticatableProvider;
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\HttpTestCase;
 use A3Naumov\JwtAuth\Laravel\Tests\Support\TestCustomer;
@@ -81,5 +82,22 @@ final class JwtGuardTest extends HttpTestCase
         self::assertTrue($guard->validate(['email' => $user->email, 'password' => 'test-password']));
         self::assertTrue($guard->guest());
         self::assertFalse($guard->hasUser());
+    }
+
+    public function testValidateBuildsCredentialsUsingTheConfiguredIdentifierKey(): void
+    {
+        config()->set('jwt-auth.credentials.identifier_key', 'username');
+        $provider = $this->createMock(AuthenticatableProvider::class);
+        $provider->expects(self::once())->method('verifyCredentials')
+            ->with(new LoginCredentials('username', 'customer', ' password with spaces '), false)
+            ->willReturn(new TestCustomer('customer-id', 'customer@example.test'));
+        $this->app->instance(AuthenticatableProvider::class, $provider);
+        $guard = Auth::guard('jwt');
+
+        self::assertFalse($guard->validate());
+        self::assertFalse($guard->validate(['email' => 'customer@example.test', 'password' => 'password']));
+        self::assertFalse($guard->validate(['username' => ['customer'], 'password' => 'password']));
+        self::assertFalse($guard->validate(['username' => 'customer', 'password' => 123]));
+        self::assertTrue($guard->validate(['username' => 'customer', 'password' => ' password with spaces ']));
     }
 }

@@ -2,7 +2,7 @@
 
 Enable `routes.login.enabled` in `config/jwt-auth.php` to accept `POST /api/auth/login` with a JSON body containing `email` and `password`. A successful response includes `access_token`, `token_type` and `expires_in`.
 
-The `credentials` settings map input field names to the identifier key your provider expects. Set `credentials.identifier_field` and `credentials.password_field` to change the JSON input names. Set `credentials.identifier_key` to the lookup key passed to the provider. The `response` settings rename the JSON output fields.
+Set `credentials.identifier_field` and `credentials.password_field` to change the JSON input names. The login route passes the submitted values to the provider in a `LoginCredentials` object. Set `credentials.identifier_key` to choose the object's `identifierKey` for lookup. The `response` settings rename the JSON output fields.
 
 Each packaged route has independent `enabled`, `path`, `name` and `middleware` settings. The method is POST. A null middleware setting uses the `api` group and a separate rate limit per endpoint. Supply a middleware list to use your own stack.
 

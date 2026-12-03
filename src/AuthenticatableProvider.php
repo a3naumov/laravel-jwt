@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace A3Naumov\JwtAuth\Laravel;
 
+use A3Naumov\JwtAuth\Laravel\Credentials\LoginCredentials;
 use A3Naumov\JwtAuth\Laravel\Exception\Auth\UserProviderFailed;
 
 interface AuthenticatableProvider
@@ -18,9 +19,7 @@ interface AuthenticatableProvider
     /**
      * Verify credentials and update the password hash if requested and needed.
      *
-     * @param array<array-key, mixed> $credentials
-     *
      * @throws UserProviderFailed
      */
-    public function verifyCredentials(#[\SensitiveParameter] array $credentials, bool $rehashPassword = false): ?Authenticatable;
+    public function verifyCredentials(#[\SensitiveParameter] LoginCredentials $credentials, bool $rehashPassword = false): ?Authenticatable;
 }
